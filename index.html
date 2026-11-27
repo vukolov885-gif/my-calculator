@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Калькулятор</title></head>
+<body>
+<input id="display" readonly>
+<div id="buttons"></div>
+<script>
+const display = document.getElementById('display');
+const buttons = ['7','8','9','/','4','5','6','*','1','2','3','-','0','.','=','+','C'];
+buttons.forEach(b => {
+    const btn = document.createElement('button');
+    btn.textContent = b;
+    btn.onclick = () => {
+        if (b === 'C') display.value = '';
+        else if (b === '=') {
+            try { display.value = eval(display.value); }
+            catch { display.value = 'Ошибка'; }
+        }
+        else display.value += b;
+    };
+    document.getElementById('buttons').appendChild(btn);
+});
+</script>
+</body>
+</html>
