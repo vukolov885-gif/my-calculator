@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Калькулятор</title>
+    <title>Инженерный калькулятор</title>
     <style>
         body {
             display: flex;
@@ -16,36 +16,36 @@
         }
         .calculator {
             background-color: #1e1e1e;
-            padding: 20px;
+            padding: 15px;
             border-radius: 24px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            width: 90%;
+            width: 95%;
             max-width: 400px;
         }
         #display {
             width: 100%;
-            height: 90px;
-            font-size: 48px;
+            height: 80px;
+            font-size: 36px;
             text-align: right;
             background-color: #1e1e1e;
             color: #ffffff;
             border: none;
             border-radius: 10px;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
             padding: 10px;
             box-sizing: border-box;
             outline: none;
         }
         .buttons {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 12px;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
         }
         button {
-            padding: 20px 0;
-            font-size: 28px;
+            padding: 15px 0;
+            font-size: 20px;
             border: none;
-            border-radius: 16px;
+            border-radius: 12px;
             background-color: #333333;
             color: white;
             cursor: pointer;
@@ -65,7 +65,7 @@
         .equal {
             background-color: #34c759;
             color: white;
-            grid-column: span 2;
+            grid-row: span 2; /* Кнопка равно занимает 2 строки */
         }
         .equal:active {
             background-color: #28a745;
@@ -77,37 +77,58 @@
         .clear:active {
             background-color: #cc2f26;
         }
+        .func {
+            background-color: #444444;
+            font-size: 18px;
+        }
     </style>
 </head>
 <body>
     <div class="calculator">
         <input type="text" id="display" readonly>
         <div class="buttons">
+            <!-- 1 ряд -->
+            <button class="func" onclick="appendValue('sin(')">sin</button>
+            <button class="func" onclick="appendValue('cos(')">cos</button>
+            <button class="func" onclick="appendValue('tan(')">tan</button>
+            <button class="func" onclick="appendValue('√(')">√</button>
             <button class="clear" onclick="clearDisplay()">C</button>
-            <button class="operator" onclick="appendValue('/')">÷</button>
-            <button class="operator" onclick="appendValue('*')">×</button>
-            <button class="operator" onclick="appendValue('-')">-</button>
             
+            <!-- 2 ряд -->
+            <button class="func" onclick="appendValue('(')">(</button>
+            <button class="func" onclick="appendValue(')')">)</button>
+            <button class="func" onclick="appendValue('π')">π</button>
+            <button class="operator" onclick="appendValue('÷')">÷</button>
+            <button class="func" onclick="backspace()">⌫</button>
+            
+            <!-- 3 ряд -->
             <button onclick="appendValue('7')">7</button>
             <button onclick="appendValue('8')">8</button>
             <button onclick="appendValue('9')">9</button>
-            <button class="operator" onclick="appendValue('+')">+</button>
+            <button class="operator" onclick="appendValue('-')">-</button>
+            <button class="equal" onclick="calculate()">=</button>
             
+            <!-- 4 ряд -->
             <button onclick="appendValue('4')">4</button>
             <button onclick="appendValue('5')">5</button>
             <button onclick="appendValue('6')">6</button>
-            <button class="equal" style="grid-row: span 2;" onclick="calculate()">=</button>
+            <button class="operator" onclick="appendValue('+')">+</button>
             
+            <!-- 5 ряд -->
             <button onclick="appendValue('1')">1</button>
             <button onclick="appendValue('2')">2</button>
             <button onclick="appendValue('3')">3</button>
-            
-            <button style="grid-column: span 2;" onclick="appendValue('0')">0</button>
+            <button onclick="appendValue('0')">0</button>
             <button onclick="appendValue('.')">.</button>
         </div>
     </div>
     <script>
         const display = document.getElementById('display');
+        
+        // Настраиваем тригонометрию для работы в градусах
+        window.sin = (x) => Math.sin(x * Math.PI / 180);
+        window.cos = (x) => Math.cos(x * Math.PI / 180);
+        window.tan = (x) => Math.tan(x * Math.PI / 180);
         
         function appendValue(val) {
             display.value += val;
@@ -117,11 +138,36 @@
             display.value = '';
         }
         
+        function backspace() {
+            display.value = display.value.slice(0, -1);
+        }
+        
         function calculate() {
             try {
-                // Заменяем символы × и ÷ на * и / для правильного вычисления
-                let expression = display.value.replace(/×/g, '*').replace(/÷/g, '/');
-                display.value = eval(expression);
+                let expr = display.value;
+                
+                // Автоматически закрываем открытые скобки
+                const openParens = (expr.match(/\(/g) || []).length;
+                const closeParens = (expr.match(/\)/g) || []).length;
+                for (let i = 0; i < openParens - closeParens; i++) {
+                    expr += ')';
+                }
+
+                // Заменяем символы на математические операторы JS
+                expr = expr.replace(/×/g, '*').replace(/÷/g, '/');
+                expr = expr.replace(/π/g, 'Math.PI');
+                expr = expr.replace(/√/g, 'Math.sqrt');
+                expr = expr.replace(/\^/g, '**');
+                
+                // Считаем результат
+                let result = eval(expr);
+                
+                // Округляем до 10 знаков, чтобы убрать хвосты (типа 0.30000000004)
+                if (result % 1 !== 0) {
+                    result = parseFloat(result.toFixed(10));
+                }
+                
+                display.value = result;
             } catch (e) {
                 display.value = 'Ошибка';
             }
