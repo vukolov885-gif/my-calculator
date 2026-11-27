@@ -38,7 +38,6 @@
             box-sizing: border-box;
             outline: none;
         }
-        /* Блок для вывода решения */
         #solution {
             background-color: #2a2a2a;
             color: #34c759;
@@ -85,7 +84,7 @@
 <body>
     <div class="calculator">
         <input type="text" id="display" readonly placeholder="0">
-        <div id="solution"></div> <!-- Здесь будет решение по шагам -->
+        <div id="solution"></div>
         
         <div class="buttons">
             <!-- 1 ряд -->
@@ -119,6 +118,7 @@
             <button onclick="appendValue('2')">2</button>
             <button onclick="appendValue('3')">3</button>
             <button class="operator" onclick="appendValue('-')">-</button>
+            <button class="operator" onclick="appendValue('%')">%</button>
             
             <!-- 6 ряд -->
             <button class="zero" onclick="appendValue('0')">0</button>
@@ -127,7 +127,6 @@
         </div>
     </div>
     
-    <!-- Скрытое поле для выбора фото -->
     <input type="file" id="photoInput" accept="image/*" capture="camera" style="display: none;" onchange="handlePhoto()">
 
     <script>
@@ -152,7 +151,6 @@
             display.value = display.value.slice(0, -1);
         }
 
-        // Кнопка ФОТО (заглушка)
         function takePhoto() {
             document.getElementById('photoInput').click();
         }
@@ -165,13 +163,34 @@
             }
         }
 
-        // Функция вычисления и показа шагов
+        // === ФУНКЦИЯ ОБРАБОТКИ ПРОЦЕНТОВ ===
+        function applyPercent(expr) {
+            let result = expr;
+            
+            // Шаг 1: A + B%  →  A + (A*B/100)
+            //         A - B%  →  A - (A*B/100)
+            // Это стандартное поведение калькуляторов: процент берётся от предыдущего числа
+            result = result.replace(
+                /(\d+\.?\d*)\s*([+\-])\s*(\d+\.?\d*)%/g,
+                (m, a, op, b) => `${a}${op}(${a}*${b}/100)`
+            );
+            
+            // Шаг 2: оставшиеся B% → (B/100)
+            // Сюда попадают: A × B%, A ÷ B%, одиночное B%
+            result = result.replace(
+                /(\d+\.?\d*)%/g,
+                '($1/100)'
+            );
+            
+            return result;
+        }
+
         function calculate() {
             let expr = display.value;
             if (!expr) return;
 
             solution.style.display = 'block';
-            solution.innerHTML = ''; // Очищаем прошлое решение
+            solution.innerHTML = '';
 
             try {
                 // Автоматически закрываем скобки
@@ -181,59 +200,62 @@
                     expr += ')';
                 }
 
-                // Подготовка к вычислению
-                let evalExpr = expr.replace(/×/g, '*').replace(/÷/g, '/');
-                evalExpr = evalExpr.replace(/π/g, 'Math.PI');
-                evalExpr = evalExpr.replace(/√/g, 'Math.sqrt');
-                evalExpr = evalExpr.replace(/\^/g, '**');
+                // ---- ПРОЦЕНТЫ ----
+                const exprWithPercent = applyPercent(expr);
 
-                // --- БЛОК ПОШАГОВОГО РЕШЕНИЯ (Упрощенный) ---
-                // Показываем шаги только если это простое выражение (без sin, cos, π)
-                if (!expr.includes('sin') && !expr.includes('cos') && !expr.includes('tan') && !expr.includes('√') && !expr.includes('π')) {
-                    
+                // ---- ПОДГОТОВКА К EVAL ----
+                let evalExpr = exprWithPercent
+                    .replace(/×/g, '*')
+                    .replace(/÷/g, '/')
+                    .replace(/π/g, 'Math.PI')
+                    .replace(/√/g, 'Math.sqrt')
+                    .replace(/\^/g, '**');
+
+                // ---- БЛОК ПОШАГОВОГО РЕШЕНИЯ ----
+                const hasFunc = /sin|cos|tan|√|π/.test(expr);
+                const hasPercent = expr.includes('%');
+
+                if (hasPercent) {
+                    // Показываем преобразование процентов
+                    let html = `<b>Пример:</b> ${expr}<br>`;
+                    html += `<span style="color:#888">Проценты:</span> ${exprWithPercent}<br>`;
+                    html += `<br><b>Ответ: ${eval(evalExpr)}</b>`;
+                    solution.innerHTML = html;
+                } else if (!hasFunc) {
+                    // Простое выражение — пошагово
                     let stepsHTML = `<b>Пример:</b> ${expr}<br><br>`;
                     let currentExpr = expr.replace(/×/g, '*').replace(/÷/g, '/');
                     
-                    // Шаг 1: Умножение и деление
-                    let step1 = currentExpr;
-                    // Ищем простые операции типа 2*2 или 5/5
                     let regexMulDiv = /(\d+\.?\d*)\s*([\*\/])\s*(\d+\.?\d*)/;
-                    while(regexMulDiv.test(step1)) {
-                        let match = step1.match(regexMulDiv);
-                        let res;
-                        if (match[2] === '*') res = parseFloat(match[1]) * parseFloat(match[3]);
-                        else res = parseFloat(match[1]) / parseFloat(match[3]);
-                        
+                    while (regexMulDiv.test(currentExpr)) {
+                        let match = currentExpr.match(regexMulDiv);
+                        let res = match[2] === '*'
+                            ? parseFloat(match[1]) * parseFloat(match[3])
+                            : parseFloat(match[1]) / parseFloat(match[3]);
                         stepsHTML += `${match[1]} ${match[2]==='*'?'×':'÷'} ${match[3]} = ${res}<br>`;
-                        step1 = step1.replace(match[0], res);
+                        currentExpr = currentExpr.replace(match[0], res);
                     }
                     
-                    // Шаг 2: Сложение и вычитание
                     let regexAddSub = /(\d+\.?\d*)\s*([\+\-])\s*(\d+\.?\d*)/;
-                    while(regexAddSub.test(step1)) {
-                        let match = step1.match(regexAddSub);
-                        let res;
-                        if (match[2] === '+') res = parseFloat(match[1]) + parseFloat(match[3]);
-                        else res = parseFloat(match[1]) - parseFloat(match[3]);
-                        
+                    while (regexAddSub.test(currentExpr)) {
+                        let match = currentExpr.match(regexAddSub);
+                        let res = match[2] === '+'
+                            ? parseFloat(match[1]) + parseFloat(match[3])
+                            : parseFloat(match[1]) - parseFloat(match[3]);
                         stepsHTML += `${match[1]} ${match[2]} ${match[3]} = ${res}<br>`;
-                        step1 = step1.replace(match[0], res);
+                        currentExpr = currentExpr.replace(match[0], res);
                     }
                     
                     solution.innerHTML = stepsHTML + `<br><b>Ответ: ${eval(evalExpr)}</b>`;
                 } else {
-                    // Если есть сложные функции (sin и т.д.), просто выдаем ответ
                     solution.innerHTML = `<b>Ответ: ${eval(evalExpr)}</b>`;
                 }
-                // ---------------------------------------------
 
-                // Округление ответа
+                // ---- ВЫЧИСЛЕНИЕ ----
                 let result = eval(evalExpr);
                 if (result % 1 !== 0) {
                     result = parseFloat(result.toFixed(10));
                 }
-                
-                // Меняем экран на финальный ответ
                 display.value = result;
                 
             } catch (e) {
