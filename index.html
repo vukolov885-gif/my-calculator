@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Инженерный калькулятор</title>
+    <title>Умный калькулятор</title>
     <style>
         body {
             display: flex;
@@ -21,20 +21,38 @@
             box-shadow: 0 10px 30px rgba(0,0,0,0.5);
             width: 95%;
             max-width: 400px;
+            display: flex;
+            flex-direction: column;
         }
         #display {
             width: 100%;
-            height: 80px;
-            font-size: 36px;
+            height: 60px;
+            font-size: 32px;
             text-align: right;
             background-color: #1e1e1e;
             color: #ffffff;
             border: none;
             border-radius: 10px;
-            margin-bottom: 15px;
+            margin-bottom: 5px;
             padding: 10px;
             box-sizing: border-box;
             outline: none;
+        }
+        /* Блок для вывода решения */
+        #solution {
+            background-color: #2a2a2a;
+            color: #34c759;
+            font-size: 16px;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            min-height: 40px;
+            max-height: 100px;
+            overflow-y: auto;
+            display: none;
+            text-align: left;
+            line-height: 1.4;
+            font-family: monospace;
         }
         .buttons {
             display: grid;
@@ -43,7 +61,7 @@
         }
         button {
             padding: 15px 0;
-            font-size: 20px;
+            font-size: 18px;
             border: none;
             border-radius: 12px;
             background-color: #333333;
@@ -52,56 +70,35 @@
             transition: background-color 0.1s;
             touch-action: manipulation;
         }
-        button:active {
-            background-color: #555555;
-        }
-        .operator {
-            background-color: #ff9500;
-            color: white;
-        }
-        .operator:active {
-            background-color: #cc7700;
-        }
-        .equal {
-            background-color: #34c759;
-            color: white;
-            grid-row: span 3; /* Кнопка равно теперь занимает 3 строки */
-        }
-        .equal:active {
-            background-color: #28a745;
-        }
-        .clear {
-            background-color: #ff3b30;
-            color: white;
-        }
-        .clear:active {
-            background-color: #cc2f26;
-        }
-        .func {
-            background-color: #444444;
-            font-size: 18px;
-        }
-        .zero {
-            grid-column: span 2; /* Ноль занимает 2 колонки */
-        }
+        button:active { background-color: #555555; }
+        .operator { background-color: #ff9500; color: white; }
+        .operator:active { background-color: #cc7700; }
+        .equal { background-color: #34c759; color: white; grid-row: span 2; }
+        .equal:active { background-color: #28a745; }
+        .clear { background-color: #ff3b30; color: white; }
+        .clear:active { background-color: #cc2f26; }
+        .func { background-color: #444444; font-size: 16px; }
+        .photo { background-color: #007aff; color: white; grid-column: span 2; }
+        .zero { grid-column: span 2; }
     </style>
 </head>
 <body>
     <div class="calculator">
-        <input type="text" id="display" readonly>
+        <input type="text" id="display" readonly placeholder="0">
+        <div id="solution"></div> <!-- Здесь будет решение по шагам -->
+        
         <div class="buttons">
             <!-- 1 ряд -->
+            <button class="photo" onclick="takePhoto()">📷 Фото</button>
             <button class="func" onclick="appendValue('sin(')">sin</button>
             <button class="func" onclick="appendValue('cos(')">cos</button>
             <button class="func" onclick="appendValue('tan(')">tan</button>
-            <button class="func" onclick="appendValue('√(')">√</button>
-            <button class="clear" onclick="clearDisplay()">C</button>
             
             <!-- 2 ряд -->
+            <button class="clear" onclick="clearAll()">C</button>
             <button class="func" onclick="appendValue('(')">(</button>
             <button class="func" onclick="appendValue(')')">)</button>
             <button class="func" onclick="appendValue('π')">π</button>
-            <button class="func" onclick="appendValue('^')">^</button>
             <button class="func" onclick="backspace()">⌫</button>
             
             <!-- 3 ряд -->
@@ -129,53 +126,118 @@
             <button class="operator" onclick="appendValue('+')">+</button>
         </div>
     </div>
+    
+    <!-- Скрытое поле для выбора фото -->
+    <input type="file" id="photoInput" accept="image/*" capture="camera" style="display: none;" onchange="handlePhoto()">
+
     <script>
         const display = document.getElementById('display');
+        const solution = document.getElementById('solution');
         
-        // Настраиваем тригонометрию для работы в градусах
         window.sin = (x) => Math.sin(x * Math.PI / 180);
         window.cos = (x) => Math.cos(x * Math.PI / 180);
         window.tan = (x) => Math.tan(x * Math.PI / 180);
-        
+
         function appendValue(val) {
             display.value += val;
         }
         
-        function clearDisplay() {
+        function clearAll() {
             display.value = '';
+            solution.style.display = 'none';
+            solution.innerHTML = '';
         }
         
         function backspace() {
             display.value = display.value.slice(0, -1);
         }
-        
+
+        // Кнопка ФОТО (заглушка)
+        function takePhoto() {
+            document.getElementById('photoInput').click();
+        }
+
+        function handlePhoto() {
+            const file = document.getElementById('photoInput').files[0];
+            if (file) {
+                solution.style.display = 'block';
+                solution.innerHTML = "📸 <b>Фото получено!</b><br>Извини, но я не могу распознать текст с картинки без сервера. Пожалуйста, введи пример кнопками вручную.";
+            }
+        }
+
+        // Функция вычисления и показа шагов
         function calculate() {
+            let expr = display.value;
+            if (!expr) return;
+
+            solution.style.display = 'block';
+            solution.innerHTML = ''; // Очищаем прошлое решение
+
             try {
-                let expr = display.value;
-                
-                // Автоматически закрываем открытые скобки
+                // Автоматически закрываем скобки
                 const openParens = (expr.match(/\(/g) || []).length;
                 const closeParens = (expr.match(/\)/g) || []).length;
                 for (let i = 0; i < openParens - closeParens; i++) {
                     expr += ')';
                 }
 
-                // Заменяем символы на математические операторы JS
-                expr = expr.replace(/×/g, '*').replace(/÷/g, '/');
-                expr = expr.replace(/π/g, 'Math.PI');
-                expr = expr.replace(/√/g, 'Math.sqrt');
-                expr = expr.replace(/\^/g, '**'); // Возведение в степень
-                
-                // Считаем результат
-                let result = eval(expr);
-                
-                // Округляем до 10 знаков
+                // Подготовка к вычислению
+                let evalExpr = expr.replace(/×/g, '*').replace(/÷/g, '/');
+                evalExpr = evalExpr.replace(/π/g, 'Math.PI');
+                evalExpr = evalExpr.replace(/√/g, 'Math.sqrt');
+                evalExpr = evalExpr.replace(/\^/g, '**');
+
+                // --- БЛОК ПОШАГОВОГО РЕШЕНИЯ (Упрощенный) ---
+                // Показываем шаги только если это простое выражение (без sin, cos, π)
+                if (!expr.includes('sin') && !expr.includes('cos') && !expr.includes('tan') && !expr.includes('√') && !expr.includes('π')) {
+                    
+                    let stepsHTML = `<b>Пример:</b> ${expr}<br><br>`;
+                    let currentExpr = expr.replace(/×/g, '*').replace(/÷/g, '/');
+                    
+                    // Шаг 1: Умножение и деление
+                    let step1 = currentExpr;
+                    // Ищем простые операции типа 2*2 или 5/5
+                    let regexMulDiv = /(\d+\.?\d*)\s*([\*\/])\s*(\d+\.?\d*)/;
+                    while(regexMulDiv.test(step1)) {
+                        let match = step1.match(regexMulDiv);
+                        let res;
+                        if (match[2] === '*') res = parseFloat(match[1]) * parseFloat(match[3]);
+                        else res = parseFloat(match[1]) / parseFloat(match[3]);
+                        
+                        stepsHTML += `${match[1]} ${match[2]==='*'?'×':'÷'} ${match[3]} = ${res}<br>`;
+                        step1 = step1.replace(match[0], res);
+                    }
+                    
+                    // Шаг 2: Сложение и вычитание
+                    let regexAddSub = /(\d+\.?\d*)\s*([\+\-])\s*(\d+\.?\d*)/;
+                    while(regexAddSub.test(step1)) {
+                        let match = step1.match(regexAddSub);
+                        let res;
+                        if (match[2] === '+') res = parseFloat(match[1]) + parseFloat(match[3]);
+                        else res = parseFloat(match[1]) - parseFloat(match[3]);
+                        
+                        stepsHTML += `${match[1]} ${match[2]} ${match[3]} = ${res}<br>`;
+                        step1 = step1.replace(match[0], res);
+                    }
+                    
+                    solution.innerHTML = stepsHTML + `<br><b>Ответ: ${eval(evalExpr)}</b>`;
+                } else {
+                    // Если есть сложные функции (sin и т.д.), просто выдаем ответ
+                    solution.innerHTML = `<b>Ответ: ${eval(evalExpr)}</b>`;
+                }
+                // ---------------------------------------------
+
+                // Округление ответа
+                let result = eval(evalExpr);
                 if (result % 1 !== 0) {
                     result = parseFloat(result.toFixed(10));
                 }
                 
+                // Меняем экран на финальный ответ
                 display.value = result;
+                
             } catch (e) {
+                solution.innerHTML = "<span style='color:#ff3b30'>Ошибка в выражении</span>";
                 display.value = 'Ошибка';
             }
         }
