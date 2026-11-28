@@ -64,11 +64,11 @@
         .photo { background-color: #007aff; color: white; grid-column: span 2; }
         .zero { grid-column: span 2; }
 
-        /* Кнопка переключения на физику в сетке */
-        .switch-to-physics {
-            background-color: #007aff; color: white; font-size: 14px; font-weight: bold;
+        /* Кнопка переключения (квадрат со стрелочками) */
+        .switch-btn {
+            background-color: #007aff; color: white; font-size: 20px; font-weight: bold;
         }
-        .switch-to-physics:active { background-color: #005bb5; }
+        .switch-btn:active { background-color: #005bb5; }
 
         /* ФИЗИКА */
         #menu-physics { max-height: 75vh; overflow-y: auto; padding-right: 5px; }
@@ -77,7 +77,7 @@
 
         .back-btn {
             background-color: #333; color: white; border: none; border-radius: 8px;
-            padding: 10px; font-size: 14px; cursor: pointer; margin-bottom: 15px;
+            padding: 10px; font-size: 16px; cursor: pointer; margin-bottom: 15px;
             font-weight: bold;
         }
         .back-btn:active { background-color: #555; }
@@ -177,15 +177,15 @@
                 <button class="calc-btn zero" onclick="appendValue('0')">0</button>
                 <button class="calc-btn" onclick="appendValue('.')">.</button>
                 <button class="calc-btn" onclick="appendValue('00')">00</button>
-                <!-- Кнопка физики ровно между 00 и % -->
-                <button class="calc-btn switch-to-physics" onclick="openPhysics()">Физика</button>
+                <!-- Кнопка-переключатель (квадрат со стрелочками) -->
+                <button class="calc-btn switch-btn" onclick="openPhysics()">🔄</button>
                 <button class="calc-btn operator" onclick="appendValue('%')">%</button>
             </div>
         </div>
 
         <!-- ФИЗИКА -->
         <div id="menu-physics" class="menu-content">
-            <button class="back-btn" onclick="closePhysics()">← Назад в калькулятор</button>
+            <button class="back-btn" onclick="closePhysics()">← Назад</button>
             
             <div class="solver-box">
                 <h3>Что нужно найти?</h3>
@@ -250,14 +250,29 @@
         // === ЛОГИКА КАЛЬКУЛЯТОРА ===
         const display = document.getElementById('display');
         const solution = document.getElementById('solution');
+        
         window.sin = (x) => Math.sin(x * Math.PI / 180);
         window.cos = (x) => Math.cos(x * Math.PI / 180);
         window.tan = (x) => Math.tan(x * Math.PI / 180);
 
-        function appendValue(val) { display.value += val; }
-        function clearAll() { display.value = ''; solution.style.display = 'none'; solution.innerHTML = ''; }
-        function backspace() { display.value = display.value.slice(0, -1); }
-        function takePhoto() { document.getElementById('photoInput').click(); }
+        function appendValue(val) { 
+            display.value += val; 
+        }
+        
+        function clearAll() { 
+            display.value = ''; 
+            solution.style.display = 'none'; 
+            solution.innerHTML = ''; 
+        }
+        
+        function backspace() { 
+            display.value = display.value.slice(0, -1); 
+        }
+
+        function takePhoto() { 
+            document.getElementById('photoInput').click(); 
+        }
+        
         function handlePhoto() {
             const file = document.getElementById('photoInput').files[0];
             if (file) {
@@ -276,18 +291,25 @@
         function calculate() {
             let expr = display.value;
             if (!expr) return;
+            
             solution.style.display = 'block';
             solution.innerHTML = '';
-            try {
-                const openParens = (expr.match(/\(/g) || []).length;
-                const closeParens = (expr.match(/\)/g) || []).length;
-                for (let i = 0; i < openParens - closeParens; i++) expr += ')';
 
+            try {
+                // 1. Закрываем скобки
+                let openParens = (expr.match(/\(/g) || []).length;
+                let closeParens = (expr.match(/\)/g) || []).length;
+                for (let i = 0; i < openParens - closeParens; i++) {
+                    expr += ')';
+                }
+
+                // 2. Обработка переменных (букв)
                 let hasVars = false;
                 let varsHtml = "";
                 let exprForVars = expr;
                 
                 ['x', 'y', 'a', 'b'].forEach(v => {
+                    // Умное умножение (2x -> 2*x)
                     let regexDigit = new RegExp(`(\\d)\\s*${v}`, 'g');
                     exprForVars = exprForVars.replace(regexDigit, `$1*${v}`);
                     let regexBracket = new RegExp(`${v}\\s*\\(`, 'g');
@@ -295,22 +317,36 @@
                 });
 
                 ['x', 'y', 'a', 'b'].forEach(v => {
-                    if (exprForVars.includes(v)) {
+                    // Проверяем, есть ли переменная в выражении (игнорируя sin, cos и т.д.)
+                    let tempCheck = exprForVars.replace(/sin|cos|tan/g, '');
+                    if (tempCheck.includes(v)) {
                         let userInput = prompt(`Чему равен ${v}? (Введите число)`, "2");
                         if (userInput !== null && userInput.trim() !== "") {
                             let val = parseFloat(userInput.replace(',', '.'));
                             if (!isNaN(val)) {
+                                // Заменяем все вхождения буквы на число в скобках
                                 exprForVars = exprForVars.split(v).join(`(${val})`);
                                 varsHtml += `<b>${v}</b> = ${val}<br>`;
                                 hasVars = true;
                             }
-                        } else throw new Error("Отменено");
+                        } else {
+                            throw new Error("Отменено");
+                        }
                     }
                 });
 
+                // 3. Обработка процентов
                 let exprWithPercent = applyPercent(exprForVars);
-                let evalExpr = exprWithPercent.replace(/×/g, '*').replace(/÷/g, '/').replace(/π/g, 'Math.PI').replace(/√/g, 'Math.sqrt').replace(/\^/g, '**');
 
+                // 4. Подготовка к eval (замена символов)
+                let evalExpr = exprWithPercent
+                    .replace(/×/g, '*')
+                    .replace(/÷/g, '/')
+                    .replace(/π/g, 'Math.PI')
+                    .replace(/√/g, 'Math.sqrt')
+                    .replace(/\^/g, '**');
+
+                // 5. Вывод решения
                 const hasComplex = /sin|cos|tan|√|π/.test(expr);
                 const hasPercent = expr.includes('%');
 
@@ -318,31 +354,17 @@
                     solution.innerHTML = `<b>Пример:</b> ${expr}<br><br>${varsHtml}<br><b style="color:#34c759">Ответ: ${eval(evalExpr)}</b>`;
                 } else if (hasPercent) {
                     solution.innerHTML = `<b>Пример:</b> ${expr}<br><span style="color:#888">Проценты: ${exprWithPercent}</span><br><br><b>Ответ: ${eval(evalExpr)}</b>`;
-                } else if (!hasComplex) {
-                    let stepsHTML = `<b>Пример:</b> ${expr}<br><br>`;
-                    let currentExpr = expr.replace(/×/g, '*').replace(/÷/g, '/');
-                    let regexMulDiv = /(\d+\.?\d*)\s*([\*\/])\s*(\d+\.?\d*)/;
-                    while (regexMulDiv.test(currentExpr)) {
-                        let match = currentExpr.match(regexMulDiv);
-                        let res = match[2] === '*' ? parseFloat(match[1]) * parseFloat(match[3]) : parseFloat(match[1]) / parseFloat(match[3]);
-                        stepsHTML += `${match[1]} ${match[2]==='*'?'×':'÷'} ${match[3]} = ${res}<br>`;
-                        currentExpr = currentExpr.replace(match[0], res);
-                    }
-                    let regexAddSub = /(\d+\.?\d*)\s*([\+\-])\s*(\d+\.?\d*)/;
-                    while (regexAddSub.test(currentExpr)) {
-                        let match = currentExpr.match(regexAddSub);
-                        let res = match[2] === '+' ? parseFloat(match[1]) + parseFloat(match[3]) : parseFloat(match[1]) - parseFloat(match[3]);
-                        stepsHTML += `${match[1]} ${match[2]} ${match[3]} = ${res}<br>`;
-                        currentExpr = currentExpr.replace(match[0], res);
-                    }
-                    solution.innerHTML = stepsHTML + `<br><b>Ответ: ${eval(evalExpr)}</b>`;
                 } else {
                     solution.innerHTML = `<b>Ответ: ${eval(evalExpr)}</b>`;
                 }
 
+                // 6. Округление и вывод
                 let result = eval(evalExpr);
-                if (result % 1 !== 0) result = parseFloat(result.toFixed(10));
+                if (result % 1 !== 0) {
+                    result = parseFloat(result.toFixed(10));
+                }
                 display.value = result;
+                
             } catch (e) {
                 if (e.message !== "Отменено") {
                     solution.innerHTML = "<span style='color:#ff3b30'>Ошибка в выражении</span>";
@@ -385,4 +407,15 @@
                 configs[task].fields.forEach(field => {
                     let div = document.createElement('div');
                     div.className = 'input-group';
-                    div.innerHTML = `<label>${field.label}</label><input type="number" id="solve_${fie
+                    div.innerHTML = `<label>${field.label}</label><input type="number" id="solve_${field.id}" placeholder="Введите значение">`;
+                    container.appendChild(div);
+                });
+            }
+        }
+
+        function solvePhysics() {
+            const task = document.getElementById('taskSelect').value;
+            const resultDiv = document.getElementById('solverResult');
+            if (!task) return;
+
+            const inputs = document.querySelectorAll('#dyna
