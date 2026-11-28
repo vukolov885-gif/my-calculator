@@ -72,11 +72,12 @@
         button:active { background-color: #555555; }
         .operator { background-color: #ff9500; color: white; }
         .operator:active { background-color: #cc7700; }
-        .equal { background-color: #34c759; color: white; grid-row: span 2; }
+        .equal { background-color: #34c759; color: white; grid-row: span 3; }
         .equal:active { background-color: #28a745; }
         .clear { background-color: #ff3b30; color: white; }
         .clear:active { background-color: #cc2f26; }
         .func { background-color: #444444; font-size: 16px; }
+        .var { background-color: #5a5a5a; font-size: 18px; font-style: italic; font-family: serif; }
         .photo { background-color: #007aff; color: white; grid-column: span 2; }
         .zero { grid-column: span 2; }
     </style>
@@ -100,27 +101,33 @@
             <button class="func" onclick="appendValue('π')">π</button>
             <button class="func" onclick="backspace()">⌫</button>
             
-            <!-- 3 ряд -->
+            <!-- 3 ряд: БУКВЫ -->
+            <button class="var" onclick="appendValue('x')">x</button>
+            <button class="var" onclick="appendValue('y')">y</button>
+            <button class="var" onclick="appendValue('a')">a</button>
+            <button class="var" onclick="appendValue('b')">b</button>
+            <button class="equal" onclick="calculate()">=</button>
+            
+            <!-- 4 ряд -->
             <button onclick="appendValue('7')">7</button>
             <button onclick="appendValue('8')">8</button>
             <button onclick="appendValue('9')">9</button>
             <button class="operator" onclick="appendValue('÷')">÷</button>
-            <button class="equal" onclick="calculate()">=</button>
             
-            <!-- 4 ряд -->
+            <!-- 5 ряд -->
             <button onclick="appendValue('4')">4</button>
             <button onclick="appendValue('5')">5</button>
             <button onclick="appendValue('6')">6</button>
             <button class="operator" onclick="appendValue('×')">×</button>
             
-            <!-- 5 ряд -->
+            <!-- 6 ряд -->
             <button onclick="appendValue('1')">1</button>
             <button onclick="appendValue('2')">2</button>
             <button onclick="appendValue('3')">3</button>
             <button class="operator" onclick="appendValue('-')">-</button>
             <button class="operator" onclick="appendValue('%')">%</button>
             
-            <!-- 6 ряд -->
+            <!-- 7 ряд -->
             <button class="zero" onclick="appendValue('0')">0</button>
             <button onclick="appendValue('.')">.</button>
             <button class="operator" onclick="appendValue('+')">+</button>
@@ -159,29 +166,15 @@
             const file = document.getElementById('photoInput').files[0];
             if (file) {
                 solution.style.display = 'block';
-                solution.innerHTML = "📸 <b>Фото получено!</b><br>Извини, но я не могу распознать текст с картинки без сервера. Пожалуйста, введи пример кнопками вручную.";
+                solution.innerHTML = "📸 <b>Фото получено!</b><br>Извини, но распознавание текста с картинки требует интернета. Введи пример кнопками вручную.";
             }
         }
 
-        // === ФУНКЦИЯ ОБРАБОТКИ ПРОЦЕНТОВ ===
+        // Обработка процентов
         function applyPercent(expr) {
             let result = expr;
-            
-            // Шаг 1: A + B%  →  A + (A*B/100)
-            //         A - B%  →  A - (A*B/100)
-            // Это стандартное поведение калькуляторов: процент берётся от предыдущего числа
-            result = result.replace(
-                /(\d+\.?\d*)\s*([+\-])\s*(\d+\.?\d*)%/g,
-                (m, a, op, b) => `${a}${op}(${a}*${b}/100)`
-            );
-            
-            // Шаг 2: оставшиеся B% → (B/100)
-            // Сюда попадают: A × B%, A ÷ B%, одиночное B%
-            result = result.replace(
-                /(\d+\.?\d*)%/g,
-                '($1/100)'
-            );
-            
+            result = result.replace(/(\d+\.?\d*)\s*([+\-])\s*(\d+\.?\d*)%/g, (m, a, op, b) => `${a}${op}(${a}*${b}/100)`);
+            result = result.replace(/(\d+\.?\d*)%/g, '($1/100)');
             return result;
         }
 
@@ -193,17 +186,51 @@
             solution.innerHTML = '';
 
             try {
-                // Автоматически закрываем скобки
+                // Закрываем скобки
                 const openParens = (expr.match(/\(/g) || []).length;
                 const closeParens = (expr.match(/\)/g) || []).length;
                 for (let i = 0; i < openParens - closeParens; i++) {
                     expr += ')';
                 }
 
-                // ---- ПРОЦЕНТЫ ----
-                const exprWithPercent = applyPercent(expr);
+                // 1. Обработка переменных (букв)
+                let hasVars = false;
+                let varsHtml = "";
+                const variables = ['x', 'y', 'a', 'b'];
+                let exprForVars = expr;
+                
+                // Добавляем невидимое умножение для букв (например, 2x -> 2*x)
+                variables.forEach(v => {
+                    let regexDigit = new RegExp(`(\\d)\\s*${v}`, 'g');
+                    exprForVars = exprForVars.replace(regexDigit, `$1*${v}`);
+                    
+                    let regexBracket = new RegExp(`${v}\\s*\\(`, 'g');
+                    exprForVars = exprForVars.replace(regexBracket, `${v}*(`);
+                });
 
-                // ---- ПОДГОТОВКА К EVAL ----
+                // Спрашиваем значения букв
+                variables.forEach(v => {
+                    let checkRegex = new RegExp(`(?![a-zA-Z])${v}(?![a-zA-Z])`, 'g');
+                    let tempCheck = exprForVars.replace(/sin|cos|tan|Math/g, '');
+                    
+                    if (tempCheck.includes(v)) {
+                        let userInput = prompt(`Чему равен ${v}? (Введите число)`, "2");
+                        if (userInput !== null && userInput.trim() !== "") {
+                            let val = parseFloat(userInput.replace(',', '.'));
+                            if (!isNaN(val)) {
+                                let replaceRegex = new RegExp(`${v}`, 'g');
+                                exprForVars = exprForVars.replace(replaceRegex, `(${val})`);
+                                varsHtml += `<b>${v}</b> = ${val}<br>`;
+                                hasVars = true;
+                            }
+                        } else {
+                            throw new Error("Отменено");
+                        }
+                    }
+                });
+
+                // 2. Проценты и математические символы
+                let exprWithPercent = applyPercent(exprForVars);
                 let evalExpr = exprWithPercent
                     .replace(/×/g, '*')
                     .replace(/÷/g, '/')
@@ -211,27 +238,23 @@
                     .replace(/√/g, 'Math.sqrt')
                     .replace(/\^/g, '**');
 
-                // ---- БЛОК ПОШАГОВОГО РЕШЕНИЯ ----
-                const hasFunc = /sin|cos|tan|√|π/.test(expr);
+                // 3. Вывод решения
+                const hasComplex = /sin|cos|tan|√|π/.test(expr);
                 const hasPercent = expr.includes('%');
 
-                if (hasPercent) {
-                    // Показываем преобразование процентов
-                    let html = `<b>Пример:</b> ${expr}<br>`;
-                    html += `<span style="color:#888">Проценты:</span> ${exprWithPercent}<br>`;
-                    html += `<br><b>Ответ: ${eval(evalExpr)}</b>`;
-                    solution.innerHTML = html;
-                } else if (!hasFunc) {
-                    // Простое выражение — пошагово
+                if (hasVars) {
+                    solution.innerHTML = `<b>Пример:</b> ${expr}<br><br>${varsHtml}<br><b style="color:#34c759">Ответ: ${eval(evalExpr)}</b>`;
+                } else if (hasPercent) {
+                    solution.innerHTML = `<b>Пример:</b> ${expr}<br><span style="color:#888">Проценты: ${exprWithPercent}</span><br><br><b>Ответ: ${eval(evalExpr)}</b>`;
+                } else if (!hasComplex) {
+                    // Простое пошаговое решение
                     let stepsHTML = `<b>Пример:</b> ${expr}<br><br>`;
                     let currentExpr = expr.replace(/×/g, '*').replace(/÷/g, '/');
                     
                     let regexMulDiv = /(\d+\.?\d*)\s*([\*\/])\s*(\d+\.?\d*)/;
                     while (regexMulDiv.test(currentExpr)) {
                         let match = currentExpr.match(regexMulDiv);
-                        let res = match[2] === '*'
-                            ? parseFloat(match[1]) * parseFloat(match[3])
-                            : parseFloat(match[1]) / parseFloat(match[3]);
+                        let res = match[2] === '*' ? parseFloat(match[1]) * parseFloat(match[3]) : parseFloat(match[1]) / parseFloat(match[3]);
                         stepsHTML += `${match[1]} ${match[2]==='*'?'×':'÷'} ${match[3]} = ${res}<br>`;
                         currentExpr = currentExpr.replace(match[0], res);
                     }
@@ -239,19 +262,16 @@
                     let regexAddSub = /(\d+\.?\d*)\s*([\+\-])\s*(\d+\.?\d*)/;
                     while (regexAddSub.test(currentExpr)) {
                         let match = currentExpr.match(regexAddSub);
-                        let res = match[2] === '+'
-                            ? parseFloat(match[1]) + parseFloat(match[3])
-                            : parseFloat(match[1]) - parseFloat(match[3]);
+                        let res = match[2] === '+' ? parseFloat(match[1]) + parseFloat(match[3]) : parseFloat(match[1]) - parseFloat(match[3]);
                         stepsHTML += `${match[1]} ${match[2]} ${match[3]} = ${res}<br>`;
                         currentExpr = currentExpr.replace(match[0], res);
                     }
-                    
                     solution.innerHTML = stepsHTML + `<br><b>Ответ: ${eval(evalExpr)}</b>`;
                 } else {
                     solution.innerHTML = `<b>Ответ: ${eval(evalExpr)}</b>`;
                 }
 
-                // ---- ВЫЧИСЛЕНИЕ ----
+                // Округление и вывод
                 let result = eval(evalExpr);
                 if (result % 1 !== 0) {
                     result = parseFloat(result.toFixed(10));
@@ -259,8 +279,10 @@
                 display.value = result;
                 
             } catch (e) {
-                solution.innerHTML = "<span style='color:#ff3b30'>Ошибка в выражении</span>";
-                display.value = 'Ошибка';
+                if (e.message !== "Отменено") {
+                    solution.innerHTML = "<span style='color:#ff3b30'>Ошибка в выражении</span>";
+                    display.value = 'Ошибка';
+                }
             }
         }
     </script>
