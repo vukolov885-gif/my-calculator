@@ -25,43 +25,6 @@
             max-width: 400px;
             display: flex;
             flex-direction: column;
-            position: relative;
-        }
-
-        /* Верхняя панель с переключателем */
-        .top-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-            padding: 0 5px;
-        }
-        .mode-label {
-            font-size: 14px;
-            color: #888;
-            font-weight: bold;
-            transition: color 0.3s;
-        }
-        .mode-label.active {
-            color: #34c759;
-        }
-        
-        .switch-btn {
-            background-color: #2a2a2a;
-            border: 1px solid #444;
-            color: #ff9500;
-            border-radius: 20px;
-            padding: 6px 12px;
-            font-size: 13px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            transition: all 0.2s;
-        }
-        .switch-btn:active {
-            background-color: #333;
-            transform: scale(0.95);
         }
 
         /* Скрытие/показ */
@@ -91,7 +54,6 @@
         .operator { background-color: #ff9500; color: white; }
         .operator:active { background-color: #cc7700; }
         
-        /* Кнопка = теперь занимает 2 ряда вместо 3 */
         .equal { background-color: #34c759; color: white; grid-row: span 2; }
         .equal:active { background-color: #28a745; }
         
@@ -102,10 +64,23 @@
         .photo { background-color: #007aff; color: white; grid-column: span 2; }
         .zero { grid-column: span 2; }
 
+        /* Кнопка переключения на физику в сетке */
+        .switch-to-physics {
+            background-color: #007aff; color: white; font-size: 14px; font-weight: bold;
+        }
+        .switch-to-physics:active { background-color: #005bb5; }
+
         /* ФИЗИКА */
-        #menu-physics { max-height: 70vh; overflow-y: auto; padding-right: 5px; }
+        #menu-physics { max-height: 75vh; overflow-y: auto; padding-right: 5px; }
         #menu-physics::-webkit-scrollbar { width: 5px; }
         #menu-physics::-webkit-scrollbar-thumb { background: #444; border-radius: 5px; }
+
+        .back-btn {
+            background-color: #333; color: white; border: none; border-radius: 8px;
+            padding: 10px; font-size: 14px; cursor: pointer; margin-bottom: 15px;
+            font-weight: bold;
+        }
+        .back-btn:active { background-color: #555; }
 
         .solver-box {
             background-color: #2a2a2a; padding: 15px; border-radius: 12px;
@@ -154,18 +129,11 @@
 
     <div class="app-container">
         
-        <!-- Верхняя панель с переключателем -->
-        <div class="top-bar">
-            <div class="mode-label active" id="modeLabel">Калькулятор</div>
-            <button class="switch-btn" onclick="toggleMode()">
-                <span id="btnIcon">⚛️</span> <span id="btnText">Физика</span>
-            </button>
-        </div>
-
         <!-- КАЛЬКУЛЯТОР -->
         <div id="menu-calc" class="menu-content active">
             <input type="text" id="display" readonly placeholder="0">
             <div id="solution"></div>
+            
             <div class="buttons">
                 <!-- 1 ряд -->
                 <button class="calc-btn photo" onclick="takePhoto()">📷 Фото</button>
@@ -204,18 +172,21 @@
                 <button class="calc-btn" onclick="appendValue('2')">2</button>
                 <button class="calc-btn" onclick="appendValue('3')">3</button>
                 <button class="calc-btn operator" onclick="appendValue('-')">-</button>
-                <button class="calc-btn operator" onclick="appendValue('%')">%</button>
                 
-                <!-- 7 ряд -->
+                <!-- 7 ряд (нижний) -->
                 <button class="calc-btn zero" onclick="appendValue('0')">0</button>
                 <button class="calc-btn" onclick="appendValue('.')">.</button>
-                <button class="calc-btn operator" onclick="appendValue('+')">+</button>
-                <button class="calc-btn func" onclick="appendValue('00')">00</button> <!-- Новая кнопка на месте пустоты -->
+                <button class="calc-btn" onclick="appendValue('00')">00</button>
+                <!-- Кнопка физики ровно между 00 и % -->
+                <button class="calc-btn switch-to-physics" onclick="openPhysics()">Физика</button>
+                <button class="calc-btn operator" onclick="appendValue('%')">%</button>
             </div>
         </div>
 
         <!-- ФИЗИКА -->
         <div id="menu-physics" class="menu-content">
+            <button class="back-btn" onclick="closePhysics()">← Назад в калькулятор</button>
+            
             <div class="solver-box">
                 <h3>Что нужно найти?</h3>
                 <select class="select-task" id="taskSelect" onchange="updateInputs()">
@@ -265,33 +236,15 @@
     <input type="file" id="photoInput" accept="image/*" capture="camera" style="display: none;" onchange="handlePhoto()">
 
     <script>
-        // === ПЕРЕКЛЮЧАТЕЛЬ РЕЖИМОВ ===
-        let isPhysicsMode = false;
+        // === ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ ===
+        function openPhysics() {
+            document.getElementById('menu-calc').classList.remove('active');
+            document.getElementById('menu-physics').classList.add('active');
+        }
 
-        function toggleMode() {
-            isPhysicsMode = !isPhysicsMode;
-            
-            const calcMenu = document.getElementById('menu-calc');
-            const physMenu = document.getElementById('menu-physics');
-            const label = document.getElementById('modeLabel');
-            const btnIcon = document.getElementById('btnIcon');
-            const btnText = document.getElementById('btnText');
-
-            if (isPhysicsMode) {
-                calcMenu.classList.remove('active');
-                physMenu.classList.add('active');
-                label.innerText = "Физика";
-                label.style.color = "#34c759";
-                btnIcon.innerText = "🔢";
-                btnText.innerText = "Калькулятор";
-            } else {
-                physMenu.classList.remove('active');
-                calcMenu.classList.add('active');
-                label.innerText = "Калькулятор";
-                label.style.color = "#888";
-                btnIcon.innerText = "⚛️";
-                btnText.innerText = "Физика";
-            }
+        function closePhysics() {
+            document.getElementById('menu-physics').classList.remove('active');
+            document.getElementById('menu-calc').classList.add('active');
         }
 
         // === ЛОГИКА КАЛЬКУЛЯТОРА ===
@@ -416,4 +369,20 @@
                 speed: { formula: "v = s / t", fields: [{ id: 's', label: 'Путь (s), м' }, { id: 't', label: 'Время (t), с' }] },
                 time: { formula: "t = s / v", fields: [{ id: 's', label: 'Путь (s), м' }, { id: 'v', label: 'Скорость (v), м/с' }] },
                 dist: { formula: "s = v · t", fields: [{ id: 'v', label: 'Скорость (v), м/с' }, { id: 't', label: 'Время (t), с' }] },
-                d
+                density: { formula: "ρ = m / V", fields: [{ id: 'm', label: 'Масса (m), кг' }, { id: 'V', label: 'Объём (V), м³' }] },
+                current: { formula: "I = U / R", fields: [{ id: 'U', label: 'Напряжение (U), В' }, { id: 'R', label: 'Сопротивление (R), Ом' }] },
+                voltage: { formula: "U = I · R", fields: [{ id: 'I', label: 'Сила тока (I), А' }, { id: 'R', label: 'Сопротивление (R), Ом' }] },
+                resistance: { formula: "R = U / I", fields: [{ id: 'U', label: 'Напряжение (U), В' }, { id: 'I', label: 'Сила тока (I), А' }] },
+                pressure: { formula: "P = F / S", fields: [{ id: 'F', label: 'Сила (F), Н' }, { id: 'S', label: 'Площадь (S), м²' }] },
+                work: { formula: "A = F · s", fields: [{ id: 'F', label: 'Сила (F), Н' }, { id: 's', label: 'Путь (s), м' }] },
+                power: { formula: "N = A / t", fields: [{ id: 'A', label: 'Работа (A), Дж' }, { id: 't', label: 'Время (t), с' }] }
+            };
+
+            if (configs[task]) {
+                hint.style.display = 'block';
+                hint.innerHTML = `Формула: ${configs[task].formula}`;
+                
+                configs[task].fields.forEach(field => {
+                    let div = document.createElement('div');
+                    div.className = 'input-group';
+                    div.innerHTML = `<label>${field.label}</label><input type="number" id="solve_${fie
