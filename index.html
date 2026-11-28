@@ -3,27 +3,65 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Умный калькулятор</title>
+    <title>Умный калькулятор и Физика</title>
     <style>
         body {
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            min-height: 100vh;
             margin: 0;
             background-color: #121212;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 10px;
+            box-sizing: border-box;
         }
-        .calculator {
+        .app-container {
             background-color: #1e1e1e;
             padding: 15px;
             border-radius: 24px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            width: 95%;
+            width: 100%;
             max-width: 400px;
             display: flex;
             flex-direction: column;
         }
+
+        /* Стили для вкладок (меню) */
+        .tabs {
+            display: flex;
+            margin-bottom: 15px;
+            background-color: #2a2a2a;
+            border-radius: 12px;
+            padding: 4px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 10px 0;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            background-color: transparent;
+            color: #888;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+        .tab-btn.active {
+            background-color: #34c759;
+            color: white;
+        }
+
+        /* Скрытие/показ вкладок */
+        .menu-content {
+            display: none;
+        }
+        .menu-content.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Стили калькулятора (как было) */
         #display {
             width: 100%;
             height: 60px;
@@ -58,7 +96,7 @@
             grid-template-columns: repeat(5, 1fr);
             gap: 8px;
         }
-        button {
+        button.calc-btn {
             padding: 15px 0;
             font-size: 18px;
             border: none;
@@ -69,7 +107,7 @@
             transition: background-color 0.1s;
             touch-action: manipulation;
         }
-        button:active { background-color: #555555; }
+        button.calc-btn:active { background-color: #555555; }
         .operator { background-color: #ff9500; color: white; }
         .operator:active { background-color: #cc7700; }
         .equal { background-color: #34c759; color: white; grid-row: span 3; }
@@ -80,63 +118,197 @@
         .var { background-color: #5a5a5a; font-size: 18px; font-style: italic; font-family: serif; }
         .photo { background-color: #007aff; color: white; grid-column: span 2; }
         .zero { grid-column: span 2; }
+
+        /* Стили для физики */
+        .physics-card {
+            background-color: #2a2a2a;
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+        .physics-card h3 {
+            margin: 0 0 10px 0;
+            font-size: 15px;
+            color: #ff9500;
+            display: flex;
+            justify-content: space-between;
+        }
+        .physics-card h3 span {
+            color: #888;
+            font-weight: normal;
+            font-size: 13px;
+        }
+        .phys-inputs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .phys-inputs input {
+            flex: 1;
+            width: 100%;
+            padding: 8px;
+            border-radius: 8px;
+            border: none;
+            background-color: #1e1e1e;
+            color: white;
+            font-size: 14px;
+            box-sizing: border-box;
+            outline: none;
+        }
+        .phys-inputs input::placeholder { color: #666; }
+        .phys-result {
+            background-color: #1e1e1e;
+            color: #34c759;
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 15px;
+            text-align: center;
+            font-weight: bold;
+            min-height: 18px;
+        }
+        .phys-btn {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+            background-color: #34c759;
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .phys-btn:active { background-color: #28a745; }
+        
+        /* Скролл для физики, чтобы не растягивалась страница */
+        #menu-physics {
+            max-height: 70vh;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        #menu-physics::-webkit-scrollbar { width: 5px; }
+        #menu-physics::-webkit-scrollbar-thumb { background: #444; border-radius: 5px; }
     </style>
 </head>
 <body>
-    <div class="calculator">
-        <input type="text" id="display" readonly placeholder="0">
-        <div id="solution"></div>
-        
-        <div class="buttons">
-            <!-- 1 ряд -->
-            <button class="photo" onclick="takePhoto()">📷 Фото</button>
-            <button class="func" onclick="appendValue('sin(')">sin</button>
-            <button class="func" onclick="appendValue('cos(')">cos</button>
-            <button class="func" onclick="appendValue('tan(')">tan</button>
+
+    <div class="app-container">
+        <!-- Вкладки -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('calc', this)">Калькулятор</button>
+            <button class="tab-btn" onclick="switchTab('physics', this)">Физика</button>
+        </div>
+
+        <!-- МЕНЮ 1: КАЛЬКУЛЯТОР -->
+        <div id="menu-calc" class="menu-content active">
+            <input type="text" id="display" readonly placeholder="0">
+            <div id="solution"></div>
             
-            <!-- 2 ряд -->
-            <button class="clear" onclick="clearAll()">C</button>
-            <button class="func" onclick="appendValue('(')">(</button>
-            <button class="func" onclick="appendValue(')')">)</button>
-            <button class="func" onclick="appendValue('π')">π</button>
-            <button class="func" onclick="backspace()">⌫</button>
+            <div class="buttons">
+                <button class="calc-btn photo" onclick="takePhoto()">📷 Фото</button>
+                <button class="calc-btn func" onclick="appendValue('sin(')">sin</button>
+                <button class="calc-btn func" onclick="appendValue('cos(')">cos</button>
+                <button class="calc-btn func" onclick="appendValue('tan(')">tan</button>
+                
+                <button class="calc-btn clear" onclick="clearAll()">C</button>
+                <button class="calc-btn func" onclick="appendValue('(')">(</button>
+                <button class="calc-btn func" onclick="appendValue(')')">)</button>
+                <button class="calc-btn func" onclick="appendValue('π')">π</button>
+                <button class="calc-btn func" onclick="backspace()">⌫</button>
+                
+                <button class="calc-btn var" onclick="appendValue('x')">x</button>
+                <button class="calc-btn var" onclick="appendValue('y')">y</button>
+                <button class="calc-btn var" onclick="appendValue('a')">a</button>
+                <button class="calc-btn var" onclick="appendValue('b')">b</button>
+                <button class="calc-btn equal" onclick="calculate()">=</button>
+                
+                <button class="calc-btn" onclick="appendValue('7')">7</button>
+                <button class="calc-btn" onclick="appendValue('8')">8</button>
+                <button class="calc-btn" onclick="appendValue('9')">9</button>
+                <button class="calc-btn operator" onclick="appendValue('÷')">÷</button>
+                
+                <button class="calc-btn" onclick="appendValue('4')">4</button>
+                <button class="calc-btn" onclick="appendValue('5')">5</button>
+                <button class="calc-btn" onclick="appendValue('6')">6</button>
+                <button class="calc-btn operator" onclick="appendValue('×')">×</button>
+                
+                <button class="calc-btn" onclick="appendValue('1')">1</button>
+                <button class="calc-btn" onclick="appendValue('2')">2</button>
+                <button class="calc-btn" onclick="appendValue('3')">3</button>
+                <button class="calc-btn operator" onclick="appendValue('-')">-</button>
+                <button class="calc-btn operator" onclick="appendValue('%')">%</button>
+                
+                <button class="calc-btn zero" onclick="appendValue('0')">0</button>
+                <button class="calc-btn" onclick="appendValue('.')">.</button>
+                <button class="calc-btn operator" onclick="appendValue('+')">+</button>
+            </div>
+        </div>
+
+        <!-- МЕНЮ 2: ФИЗИКА -->
+        <div id="menu-physics" class="menu-content">
             
-            <!-- 3 ряд: БУКВЫ -->
-            <button class="var" onclick="appendValue('x')">x</button>
-            <button class="var" onclick="appendValue('y')">y</button>
-            <button class="var" onclick="appendValue('a')">a</button>
-            <button class="var" onclick="appendValue('b')">b</button>
-            <button class="equal" onclick="calculate()">=</button>
-            
-            <!-- 4 ряд -->
-            <button onclick="appendValue('7')">7</button>
-            <button onclick="appendValue('8')">8</button>
-            <button onclick="appendValue('9')">9</button>
-            <button class="operator" onclick="appendValue('÷')">÷</button>
-            
-            <!-- 5 ряд -->
-            <button onclick="appendValue('4')">4</button>
-            <button onclick="appendValue('5')">5</button>
-            <button onclick="appendValue('6')">6</button>
-            <button class="operator" onclick="appendValue('×')">×</button>
-            
-            <!-- 6 ряд -->
-            <button onclick="appendValue('1')">1</button>
-            <button onclick="appendValue('2')">2</button>
-            <button onclick="appendValue('3')">3</button>
-            <button class="operator" onclick="appendValue('-')">-</button>
-            <button class="operator" onclick="appendValue('%')">%</button>
-            
-            <!-- 7 ряд -->
-            <button class="zero" onclick="appendValue('0')">0</button>
-            <button onclick="appendValue('.')">.</button>
-            <button class="operator" onclick="appendValue('+')">+</button>
+            <!-- Скорость -->
+            <div class="physics-card">
+                <h3>Скорость <span>v = s / t</span></h3>
+                <div class="phys-inputs">
+                    <input type="number" id="v-s" placeholder="Путь (s), м">
+                    <input type="number" id="v-t" placeholder="Время (t), с">
+                </div>
+                <button class="phys-btn" onclick="calcSpeed()">Рассчитать</button>
+                <div class="phys-result" id="v-res"></div>
+            </div>
+
+            <!-- Сила -->
+            <div class="physics-card">
+                <h3>Сила (Ньютон) <span>F = m · a</span></h3>
+                <div class="phys-inputs">
+                    <input type="number" id="f-m" placeholder="Масса (m), кг">
+                    <input type="number" id="f-a" placeholder="Ускорение (a), м/с²">
+                </div>
+                <button class="phys-btn" onclick="calcForce()">Рассчитать</button>
+                <div class="phys-result" id="f-res"></div>
+            </div>
+
+            <!-- Плотность -->
+            <div class="physics-card">
+                <h3>Плотность <span>ρ = m / V</span></h3>
+                <div class="phys-inputs">
+                    <input type="number" id="p-m" placeholder="Масса (m), кг">
+                    <input type="number" id="p-v" placeholder="Объём (V), м³">
+                </div>
+                <button class="phys-btn" onclick="calcDensity()">Рассчитать</button>
+                <div class="phys-result" id="p-res"></div>
+            </div>
+
+            <!-- Закон Ома -->
+            <div class="physics-card">
+                <h3>Закон Ома <span>I = U / R</span></h3>
+                <div class="phys-inputs">
+                    <input type="number" id="o-u" placeholder="Напряжение (U), В">
+                    <input type="number" id="o-r" placeholder="Сопротивление (R), Ом">
+                </div>
+                <button class="phys-btn" onclick="calcOhm()">Рассчитать</button>
+                <div class="phys-result" id="o-res"></div>
+            </div>
+
         </div>
     </div>
     
     <input type="file" id="photoInput" accept="image/*" capture="camera" style="display: none;" onchange="handlePhoto()">
 
     <script>
+        // === ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ===
+        function switchTab(tabId, btn) {
+            // Скрываем все меню
+            document.querySelectorAll('.menu-content').forEach(el => el.classList.remove('active'));
+            // Убираем активный класс со всех кнопок
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            // Показываем нужное меню и делаем кнопку активной
+            document.getElementById('menu-' + tabId).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        // === ЛОГИКА КАЛЬКУЛЯТОРА ===
         const display = document.getElementById('display');
         const solution = document.getElementById('solution');
         
@@ -144,33 +316,19 @@
         window.cos = (x) => Math.cos(x * Math.PI / 180);
         window.tan = (x) => Math.tan(x * Math.PI / 180);
 
-        function appendValue(val) {
-            display.value += val;
-        }
-        
-        function clearAll() {
-            display.value = '';
-            solution.style.display = 'none';
-            solution.innerHTML = '';
-        }
-        
-        function backspace() {
-            display.value = display.value.slice(0, -1);
-        }
+        function appendValue(val) { display.value += val; }
+        function clearAll() { display.value = ''; solution.style.display = 'none'; solution.innerHTML = ''; }
+        function backspace() { display.value = display.value.slice(0, -1); }
 
-        function takePhoto() {
-            document.getElementById('photoInput').click();
-        }
-
+        function takePhoto() { document.getElementById('photoInput').click(); }
         function handlePhoto() {
             const file = document.getElementById('photoInput').files[0];
             if (file) {
                 solution.style.display = 'block';
-                solution.innerHTML = "📸 <b>Фото получено!</b><br>Извини, но распознавание текста с картинки требует интернета. Введи пример кнопками вручную.";
+                solution.innerHTML = "📸 <b>Фото получено!</b><br>Извини, но распознавание текста с картинки требует интернета.";
             }
         }
 
-        // Обработка процентов
         function applyPercent(expr) {
             let result = expr;
             result = result.replace(/(\d+\.?\d*)\s*([+\-])\s*(\d+\.?\d*)%/g, (m, a, op, b) => `${a}${op}(${a}*${b}/100)`);
@@ -186,33 +344,24 @@
             solution.innerHTML = '';
 
             try {
-                // Закрываем скобки
                 const openParens = (expr.match(/\(/g) || []).length;
                 const closeParens = (expr.match(/\)/g) || []).length;
-                for (let i = 0; i < openParens - closeParens; i++) {
-                    expr += ')';
-                }
+                for (let i = 0; i < openParens - closeParens; i++) expr += ')';
 
-                // 1. Обработка переменных (букв)
                 let hasVars = false;
                 let varsHtml = "";
                 const variables = ['x', 'y', 'a', 'b'];
                 let exprForVars = expr;
                 
-                // Добавляем невидимое умножение для букв (например, 2x -> 2*x)
                 variables.forEach(v => {
                     let regexDigit = new RegExp(`(\\d)\\s*${v}`, 'g');
                     exprForVars = exprForVars.replace(regexDigit, `$1*${v}`);
-                    
                     let regexBracket = new RegExp(`${v}\\s*\\(`, 'g');
                     exprForVars = exprForVars.replace(regexBracket, `${v}*(`);
                 });
 
-                // Спрашиваем значения букв
                 variables.forEach(v => {
-                    let checkRegex = new RegExp(`(?![a-zA-Z])${v}(?![a-zA-Z])`, 'g');
                     let tempCheck = exprForVars.replace(/sin|cos|tan|Math/g, '');
-                    
                     if (tempCheck.includes(v)) {
                         let userInput = prompt(`Чему равен ${v}? (Введите число)`, "2");
                         if (userInput !== null && userInput.trim() !== "") {
@@ -223,22 +372,13 @@
                                 varsHtml += `<b>${v}</b> = ${val}<br>`;
                                 hasVars = true;
                             }
-                        } else {
-                            throw new Error("Отменено");
-                        }
+                        } else throw new Error("Отменено");
                     }
                 });
 
-                // 2. Проценты и математические символы
                 let exprWithPercent = applyPercent(exprForVars);
-                let evalExpr = exprWithPercent
-                    .replace(/×/g, '*')
-                    .replace(/÷/g, '/')
-                    .replace(/π/g, 'Math.PI')
-                    .replace(/√/g, 'Math.sqrt')
-                    .replace(/\^/g, '**');
+                let evalExpr = exprWithPercent.replace(/×/g, '*').replace(/÷/g, '/').replace(/π/g, 'Math.PI').replace(/√/g, 'Math.sqrt').replace(/\^/g, '**');
 
-                // 3. Вывод решения
                 const hasComplex = /sin|cos|tan|√|π/.test(expr);
                 const hasPercent = expr.includes('%');
 
@@ -247,7 +387,6 @@
                 } else if (hasPercent) {
                     solution.innerHTML = `<b>Пример:</b> ${expr}<br><span style="color:#888">Проценты: ${exprWithPercent}</span><br><br><b>Ответ: ${eval(evalExpr)}</b>`;
                 } else if (!hasComplex) {
-                    // Простое пошаговое решение
                     let stepsHTML = `<b>Пример:</b> ${expr}<br><br>`;
                     let currentExpr = expr.replace(/×/g, '*').replace(/÷/g, '/');
                     
@@ -258,7 +397,6 @@
                         stepsHTML += `${match[1]} ${match[2]==='*'?'×':'÷'} ${match[3]} = ${res}<br>`;
                         currentExpr = currentExpr.replace(match[0], res);
                     }
-                    
                     let regexAddSub = /(\d+\.?\d*)\s*([\+\-])\s*(\d+\.?\d*)/;
                     while (regexAddSub.test(currentExpr)) {
                         let match = currentExpr.match(regexAddSub);
@@ -271,13 +409,9 @@
                     solution.innerHTML = `<b>Ответ: ${eval(evalExpr)}</b>`;
                 }
 
-                // Округление и вывод
                 let result = eval(evalExpr);
-                if (result % 1 !== 0) {
-                    result = parseFloat(result.toFixed(10));
-                }
+                if (result % 1 !== 0) result = parseFloat(result.toFixed(10));
                 display.value = result;
-                
             } catch (e) {
                 if (e.message !== "Отменено") {
                     solution.innerHTML = "<span style='color:#ff3b30'>Ошибка в выражении</span>";
@@ -285,6 +419,64 @@
                 }
             }
         }
-    </script>
-</body>
-</html>
+
+        // === ЛОГИКА ФИЗИКИ ===
+        
+        // Вспомогательная функция для округления
+        function formatNum(num) {
+            if (!isFinite(num)) return "Ошибка (деление на 0)";
+            return parseFloat(num.toFixed(4));
+        }
+
+        function calcSpeed() {
+            let s = parseFloat(document.getElementById('v-s').value.replace(',', '.'));
+            let t = parseFloat(document.getElementById('v-t').value.replace(',', '.'));
+            let res = document.getElementById('v-res');
+            
+            if (isNaN(s) || isNaN(t)) {
+                res.innerHTML = "Введите оба значения!";
+                res.style.color = "#ff3b30";
+            } else if (t === 0) {
+                res.innerHTML = "Время не может быть 0!";
+                res.style.color = "#ff3b30";
+            } else {
+                let v = s / t;
+                res.innerHTML = `v = ${formatNum(v)} м/с`;
+                res.style.color = "#34c759";
+            }
+        }
+
+        function calcForce() {
+            let m = parseFloat(document.getElementById('f-m').value.replace(',', '.'));
+            let a = parseFloat(document.getElementById('f-a').value.replace(',', '.'));
+            let res = document.getElementById('f-res');
+            
+            if (isNaN(m) || isNaN(a)) {
+                res.innerHTML = "Введите оба значения!";
+                res.style.color = "#ff3b30";
+            } else {
+                let f = m * a;
+                res.innerHTML = `F = ${formatNum(f)} Н`;
+                res.style.color = "#34c759";
+            }
+        }
+
+        function calcDensity() {
+            let m = parseFloat(document.getElementById('p-m').value.replace(',', '.'));
+            let v = parseFloat(document.getElementById('p-v').value.replace(',', '.'));
+            let res = document.getElementById('p-res');
+            
+            if (isNaN(m) || isNaN(v)) {
+                res.innerHTML = "Введите оба значения!";
+                res.style.color = "#ff3b30";
+            } else if (v === 0) {
+                res.innerHTML = "Объём не может быть 0!";
+                res.style.color = "#ff3b30";
+            } else {
+                let p = m / v;
+                res.innerHTML = `ρ = ${formatNum(p)} кг/м³`;
+                res.style.color = "#34c759";
+            }
+        }
+
+        function cal
