@@ -50,8 +50,6 @@ footer{text-align:center;color:#8e6d6d;font-size:12px;padding:10px}
 @media(max-width:430px){body{padding:9px}.panel{padding:12px}.tabs{gap:6px}.tab{font-size:12px;padding:11px 3px}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.grid .btn{font-size:16px}.formula-fields{grid-template-columns:1fr}}
 @media(max-width:320px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.0/math.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
 <div class="app">
@@ -127,8 +125,14 @@ footer{text-align:center;color:#8e6d6d;font-size:12px;padding:10px}
 </section>
 <footer>Работает в браузере. Для распознавания фото требуется интернет и загрузка OCR-библиотеки.</footer>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.0/math.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 "use strict";
+window.addEventListener("error", function(event){
+  const target = document.getElementById("mathAnswer");
+  if(target) target.textContent = "Ошибка скрипта: " + (event.message || "неизвестная ошибка");
+});
 const $=id=>document.getElementById(id);
 let lastAnswer=null, history=[];
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
@@ -199,5 +203,4 @@ rectangle:{hint:"Введи длину и ширину. Найдём площа�
 square:{hint:"Введи сторону квадрата.",fields:[["a","Сторона a"]],solve:a=>({answer:"S = "+fmt(a.a*a.a)+"; P = "+fmt(4*a.a),steps:["Площадь: S = a² = "+a.a+"²","Периметр: P = 4a = 4 × "+a.a]})},
 triangle:{hint:"Можно ввести основание и высоту ИЛИ три стороны (для формулы Герона).",fields:[["a","Сторона/основание a"],["h","Высота h (необязательно)"],["b","Сторона b (для Герона)"],["c","Сторона c (для Герона)"]],solve:a=>{if(a.h!==null){const s=a.a*a.h/2;return{answer:"Площадь S = "+fmt(s),steps:["Используем S = a × h / 2","S = "+a.a+" × "+a.h+" / 2"]};}if(a.b===null||a.c===null)throw Error("Введи высоту или все три стороны a, b и c.");if(a.a+a.b<=a.c||a.a+a.c<=a.b||a.b+a.c<=a.a)throw Error("Такие стороны не образуют треугольник.");const p=(a.a+a.b+a.c)/2,s=Math.sqrt(p*(p-a.a)*(p-a.b)*(p-a.c));return{answer:"Площадь S = "+fmt(s),steps:["Полупериметр: p = ("+a.a+" + "+a.b+" + "+a.c+") / 2 = "+fmt(p),"Формула Герона: S = √(p(p−a)(p−b)(p−c))","S = "+fmt(s)]};}},
 circle:{hint:"Введи радиус круга.",fields:[["r","Радиус r"]],solve:a=>({answer:"S = "+fmt(Math.PI*a.r*a.r)+"; C = "+fmt(2*Math.PI*a.r),steps:["Площадь: S = πr²","S = π × "+a.r+"²","Длина окружности: C = 2πr"]})},
-parallelogram:{hint:"Введи основание и высоту.",fields:[["a","Основание a"],["h","Высота h"]],solve:a=>({answer:"Площадь S = "+fmt(a.a*a.h),steps:["S = a × h","S = "+a.a+" × "+a.h]})},
-rhombus:{hint:"Введи сторону и высоту ИЛИ обе диагонали.",fields:[["a","Сторона a (необязательно)"],["h","Высота h (необязательно)"],["d1","Диагональ d₁ (необязательно)"],["d2","Диагональ d
+parallelogram:{hint:"Введи основание и высоту.",fields:[["a","Основание a"],["h","Высота h"]],solve:a=>({answer:"Площадь S = "+fmt(a.a*a.h),steps:["S = a × h","S = "+a.a+" × "+a.h]
