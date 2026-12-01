@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Умный калькулятор</title>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
 <style>
 *{box-sizing:border-box}
@@ -24,7 +23,7 @@ button,input,select{
 }
 button{
  background:#303442;color:white;border:1px solid #444;
- cursor:pointer;
+ cursor:pointer;touch-action:manipulation;
 }
 button:active{background:#555}
 input,select{
@@ -59,6 +58,7 @@ label.photo{
 }
 .hidden{display:none!important}
 .small{color:#aaa;font-size:13px}
+#errBox{background:#5a1f1f}
 </style>
 </head>
 <body>
@@ -67,15 +67,15 @@ label.photo{
 
 <h2>🧮 Умный калькулятор</h2>
 
-<button style="width:100%" onclick="switchPage('math')">
+<button type="button" style="width:100%" data-cmd="page" data-arg="math">
 🔢 Математический калькулятор
 </button>
 
-<button style="width:100%;margin-top:8px" onclick="switchPage('physics')">
+<button type="button" style="width:100%;margin-top:8px" data-cmd="page" data-arg="physics">
 ⚛ Перейти в физику
 </button>
 
-<button style="width:100%;margin-top:8px" onclick="switchPage('geometry')">
+<button type="button" style="width:100%;margin-top:8px" data-cmd="page" data-arg="geometry">
 📐 Перейти в геометрию
 </button>
 
@@ -84,50 +84,50 @@ label.photo{
 <input id="expr" placeholder="Введите пример">
 
 <div class="grid">
-<button onclick="add('7')">7</button>
-<button onclick="add('8')">8</button>
-<button onclick="add('9')">9</button>
-<button class="blue" onclick="add('/')">÷</button>
+<button type="button" data-cmd="add" data-arg="7">7</button>
+<button type="button" data-cmd="add" data-arg="8">8</button>
+<button type="button" data-cmd="add" data-arg="9">9</button>
+<button type="button" class="blue" data-cmd="add" data-arg="/">÷</button>
 
-<button onclick="add('4')">4</button>
-<button onclick="add('5')">5</button>
-<button onclick="add('6')">6</button>
-<button class="blue" onclick="add('*')">×</button>
+<button type="button" data-cmd="add" data-arg="4">4</button>
+<button type="button" data-cmd="add" data-arg="5">5</button>
+<button type="button" data-cmd="add" data-arg="6">6</button>
+<button type="button" class="blue" data-cmd="add" data-arg="*">×</button>
 
-<button onclick="add('1')">1</button>
-<button onclick="add('2')">2</button>
-<button onclick="add('3')">3</button>
-<button class="blue" onclick="add('-')">−</button>
+<button type="button" data-cmd="add" data-arg="1">1</button>
+<button type="button" data-cmd="add" data-arg="2">2</button>
+<button type="button" data-cmd="add" data-arg="3">3</button>
+<button type="button" class="blue" data-cmd="add" data-arg="-">−</button>
 
-<button onclick="add('0')">0</button>
-<button onclick="add('.')">.</button>
-<button onclick="add('(')">(</button>
-<button class="blue" onclick="add('+')">+</button>
+<button type="button" data-cmd="add" data-arg="0">0</button>
+<button type="button" data-cmd="add" data-arg=".">.</button>
+<button type="button" data-cmd="add" data-arg="(">(</button>
+<button type="button" class="blue" data-cmd="add" data-arg="+">+</button>
 
-<button onclick="add(')')">)</button>
-<button onclick="add('^2')">x²</button>
-<button onclick="add('sqrt(')">√</button>
-<button class="orange" onclick="mathSolve()">=</button>
+<button type="button" data-cmd="add" data-arg=")">)</button>
+<button type="button" data-cmd="add" data-arg="^2">x²</button>
+<button type="button" data-cmd="add" data-arg="sqrt(">√</button>
+<button type="button" class="orange" data-cmd="eq">=</button>
 
-<button onclick="add('sin(')">sin</button>
-<button onclick="add('cos(')">cos</button>
-<button onclick="add('tan(')">tan</button>
-<button onclick="add('log(')">log</button>
+<button type="button" data-cmd="add" data-arg="sin(">sin</button>
+<button type="button" data-cmd="add" data-arg="cos(">cos</button>
+<button type="button" data-cmd="add" data-arg="tan(">tan</button>
+<button type="button" data-cmd="add" data-arg="log(">log</button>
 
-<button onclick="add('ln(')">ln</button>
-<button onclick="add('pi')">π</button>
-<button onclick="add('^3')">x³</button>
-<button onclick="add('%')">%</button>
+<button type="button" data-cmd="add" data-arg="ln(">ln</button>
+<button type="button" data-cmd="add" data-arg="pi">π</button>
+<button type="button" data-cmd="add" data-arg="^3">x³</button>
+<button type="button" data-cmd="add" data-arg="%">%</button>
 
-<button onclick="add('1/(')">1/x</button>
-<button onclick="add('!')">!</button>
-<button onclick="add('e')">e</button>
-<button onclick="add('Ans')">Ans</button>
+<button type="button" data-cmd="add" data-arg="1/(">1/x</button>
+<button type="button" data-cmd="add" data-arg="!">!</button>
+<button type="button" data-cmd="add" data-arg="e">e</button>
+<button type="button" data-cmd="add" data-arg="Ans">Ans</button>
 
-<button class="red" onclick="backspace()">⌫</button>
-<button class="red" onclick="clearMath()">C</button>
-<button class="blue" onclick="add('^')">^</button>
-<button class="blue" onclick="add('sqrt(')">√</button>
+<button type="button" class="red" data-cmd="back">⌫</button>
+<button type="button" class="red" data-cmd="clear">C</button>
+<button type="button" class="blue" data-cmd="add" data-arg="^">^</button>
+<button type="button" class="blue" data-cmd="add" data-arg="sqrt(">√</button>
 </div>
 
 <label class="photo">
@@ -138,8 +138,7 @@ accept="image/*" capture="environment">
 
 <img id="preview" class="hidden">
 
-<button style="width:100%;margin-top:10px"
-onclick="recognizePhoto()">
+<button type="button" style="width:100%;margin-top:10px" data-cmd="ocr">
 🔎 Распознать фото
 </button>
 
@@ -155,7 +154,7 @@ onclick="recognizePhoto()">
 
 <h2>⚛ Физический калькулятор</h2>
 
-<select id="formula" onchange="drawPhysicsInputs()">
+<select id="formula">
 <option value="motion">Скорость</option>
 <option value="acc">Ускорение</option>
 <option value="force">Сила</option>
@@ -178,8 +177,7 @@ onclick="recognizePhoto()">
 
 <div id="physicsInputs"></div>
 
-<button class="orange" style="width:100%"
-onclick="physicsSolve()">
+<button type="button" class="orange" style="width:100%" data-cmd="physics">
 🧮 Решить с объяснением
 </button>
 
@@ -192,7 +190,7 @@ onclick="physicsSolve()">
 
 <h2>📐 Геометрический калькулятор</h2>
 
-<select id="gformula" onchange="drawGeometryInputs()">
+<select id="gformula">
 <option value="area_rect">Площадь прямоугольника</option>
 <option value="area_tri">Площадь треугольника</option>
 <option value="area_trap">Площадь трапеции</option>
@@ -208,8 +206,7 @@ onclick="physicsSolve()">
 
 <div id="geometryInputs"></div>
 
-<button class="orange" style="width:100%"
-onclick="geometrySolve()">
+<button type="button" class="orange" style="width:100%" data-cmd="geometry">
 🧮 Решить с объяснением
 </button>
 
@@ -218,606 +215,16 @@ onclick="geometrySolve()">
 
 </div>
 
+<div id="errBox" class="box hidden"></div>
+
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
 <script>
+"use strict";
 const $=id=>document.getElementById(id);
 let ans=0;
 
-function switchPage(page){
- $("math").classList.toggle("hidden",page!=="math");
- $("physics").classList.toggle("hidden",page!=="physics");
- $("geometry").classList.toggle("hidden",page!=="geometry");
-}
-
-function add(v){
- $("expr").value+=v;
-}
-
-function backspace(){
- $("expr").value=$("expr").value.slice(0,-1);
-}
-
-function clearMath(){
- $("expr").value="";
- $("mathAnswer").innerHTML="";
- $("mathSteps").innerHTML="";
-}
-
-$("photo").addEventListener("change",function(){
- let f=this.files[0];
- if(!f)return;
- $("preview").src=URL.createObjectURL(f);
- $("preview").classList.remove("hidden");
-});
-
-async function recognizePhoto(){
- let f=$("photo").files[0];
- if(!f){
- alert("Выбери фото");
- return;
- }
-
- $("ocrStatus").textContent="Распознаю изображение...";
-
- try{
- let r=await Tesseract.recognize(f,"eng");
- let s=r.data.text;
-
- s=s.replace(/[xX]/g,"*")
- .replace(/[÷]/g,"/")
- .replace(/[−–]/g,"-")
- .replace(/,/g,".")
- .replace(/[^\d+\-*/().= ]/g,"");
-
- s=s.split("=")[0].trim();
-
- $("expr").value=s;
- $("ocrStatus").textContent=
- "Распознано. Проверь знаки и нажми =";
-
- }catch(e){
- $("ocrStatus").textContent="Ошибка распознавания";
- }
-}
-
-function factorial(n){
- if(n<0||n>170||!Number.isInteger(n))
- throw Error("Неверный факториал");
- let r=1;
- for(let i=2;i<=n;i++)r*=i;
- return r;
-}
-
-function prepare(s){
- return s.replace(/pi/g,"Math.PI")
- .replace(/\be\b/g,"Math.E")
- .replace(/\bAns\b/g,"ans")
- .replace(/sqrt\(/g,"Math.sqrt(")
- .replace(/sin\(/g,"Math.sin(")
- .replace(/cos\(/g,"Math.cos(")
- .replace(/tan\(/g,"Math.tan(")
- .replace(/log\(/g,"Math.log10(")
- .replace(/ln\(/g,"Math.log(")
- .replace(/\^/g,"**")
- .replace(/(\d+(?:\.\d+)?)%/g,"($1/100)");
-}
-
-function mathSolve(){
- let s=$("expr").value.trim();
- if(!s)return;
-
- try{
- let p=prepare(s);
- p=p.replace(/(\d+)!/g,"factorial($1)");
-
- let result=Function("ans","factorial",
- '"use strict";return ('+p+')'
- )(ans,factorial);
-
- if(!Number.isFinite(result))
- throw Error("Ошибка");
-
- ans=result;
-
- $("mathAnswer").innerHTML="<b>Ответ: "+result+"</b>";
- $("mathSteps").innerHTML=mathExplain(s,result);
-
- $("mathHistory").innerHTML=
- s+" = "+result+"<br>"+$("mathHistory").innerHTML;
-
- }catch(e){
- $("mathAnswer").innerHTML="Ошибка вычисления";
- $("mathSteps").innerHTML="Проверь пример";
- }
-}
-
-function mathExplain(s,r){
- let out="<b>Разбор:</b><br>";
- let m=s.match(/(-?\d+(?:\.\d+)?)\s*([+\-*/])\s*(-?\d+(?:\.\d+)?)/);
-
- if(m){
- let a=Number(m[1]),b=Number(m[3]),op=m[2];
- out+="1. Выбираем действие: "+m[0]+"<br>";
-
- if(op==="+")out+="2. Складываем: "+a+" + "+b+" = "+(a+b)+"<br>";
- if(op==="-")out+="2. Вычитаем: "+a+" - "+b+" = "+(a-b)+"<br>";
- if(op==="*")out+="2. Умножаем: "+a+" × "+b+" = "+(a*b)+"<br>";
- if(op==="/")out+="2. Делим: "+a+" / "+b+" = "+(a/b)+"<br>";
- }
-
- if(s.includes("/"))
- out+="Дробь представлена делением числителя на знаменатель.<br>";
-
- if(s.includes("^2"))
- out+="Возведение в квадрат: число умножается само на себя.<br>";
-
- if(s.includes("sqrt"))
- out+="Находим число, квадрат которого равен исходному.<br>";
-
- if(s.includes("%"))
- out+="Процент переводится в долю делением на 100.<br>";
-
- if(s.includes("sin")||s.includes("cos")||s.includes("tan"))
- out+="Тригонометрические функции используют радианы.<br>";
-
- out+="<b>Итог: "+r+"</b>";
- return out;
-}
-
-// ФИЗИКА
-
-const formulas={
- motion:{
- name:"Скорость",
- f:"v = s / t",
- fields:[["s","Путь (м)"],["t","Время (с)"]],
- unit:"м/с",
- calc:a=>a.s/a.t,
- explain:a=>[
- "Скорость показывает путь за единицу времени.",
- "Формула: v = s / t",
- "Путь: "+a.s+" м",
- "Время: "+a.t+" с",
- "Подставляем: v = "+a.s+" / "+a.t
- ]
- },
- acc:{
- name:"Ускорение",
- f:"a = (v - v₀) / t",
- fields:[["v","Конечная скорость (м/с)"],["v0","Начальная скорость (м/с)"],["t","Время (с)"]],
- unit:"м/с²",
- calc:a=>(a.v-a.v0)/a.t,
- explain:a=>[
- "Ускорение показывает изменение скорости за время.",
- "Формула: a = (v - v₀) / t",
- "Изменение скорости: "+a.v+" - "+a.v0+" = "+(a.v-a.v0),
- "Подставляем: a = "+(a.v-a.v0)+" / "+a.t
- ]
- },
- force:{
- name:"Сила",
- f:"F = m × a",
- fields:[["m","Масса (кг)"],["a","Ускорение (м/с²)"]],
- unit:"Н",
- calc:a=>a.m*a.a,
- explain:a=>[
- "Второй закон Ньютона.",
- "F = m × a",
- "Масса: "+a.m+" кг",
- "Ускорение: "+a.a+" м/с²",
- "Подставляем: "+a.m+" × "+a.a
- ]
- },
- weight:{
- name:"Вес",
- f:"P = m × g",
- fields:[["m","Масса (кг)"],["g","g (м/с²)"]],
- unit:"Н",
- calc:a=>a.m*a.g,
- explain:a=>[
- "Вес в простом случае равен произведению массы на g.",
- "P = m × g",
- "Масса: "+a.m+" кг",
- "g: "+a.g+" м/с²",
- "Подставляем: "+a.m+" × "+a.g
- ]
- },
- density:{
- name:"Плотность",
- f:"ρ = m / V",
- fields:[["m","Масса (кг)"],["V","Объём (м³)"]],
- unit:"кг/м³",
- calc:a=>a.m/a.V,
- explain:a=>[
- "Плотность показывает массу единицы объёма.",
- "ρ = m / V",
- "Масса: "+a.m+" кг",
- "Объём: "+a.V+" м³",
- "Подставляем: "+a.m+" / "+a.V
- ]
- },
- pressure:{
- name:"Давление",
- f:"p = F / S",
- fields:[["F","Сила (Н)"],["S","Площадь (м²)"]],
- unit:"Па",
- calc:a=>a.F/a.S,
- explain:a=>[
- "Давление равно силе, делённой на площадь.",
- "p = F / S",
- "Сила: "+a.F+" Н",
- "Площадь: "+a.S+" м²",
- "Подставляем: "+a.F+" / "+a.S
- ]
- },
- work:{
- name:"Работа",
- f:"A = F × s",
- fields:[["F","Сила (Н)"],["s","Путь (м)"]],
- unit:"Дж",
- calc:a=>a.F*a.s,
- explain:a=>[
- "Для силы вдоль движения: A = F × s",
- "Сила: "+a.F+" Н",
- "Путь: "+a.s+" м",
- "Подставляем: "+a.F+" × "+a.s
- ]
- },
- power:{
- name:"Мощность",
- f:"N = A / t",
- fields:[["A","Работа (Дж)"],["t","Время (с)"]],
- unit:"Вт",
- calc:a=>a.A/a.t,
- explain:a=>[
- "Мощность показывает работу за единицу времени.",
- "N = A / t",
- "Работа: "+a.A+" Дж",
- "Время: "+a.t+" с",
- "Подставляем: "+a.A+" / "+a.t
- ]
- },
- energy:{
- name:"Кинетическая энергия",
- f:"E = m × v² / 2",
- fields:[["m","Масса (кг)"],["v","Скорость (м/с)"]],
- unit:"Дж",
- calc:a=>a.m*a.v*a.v/2,
- explain:a=>[
- "Кинетическая энергия движущегося тела.",
- "E = m × v² / 2",
- "Скорость в квадрате: "+a.v+"² = "+(a.v*a.v),
- "Масса: "+a.m+" кг",
- "Подставляем: "+a.m+" × "+(a.v*a.v)+" / 2"
- ]
- },
- potential:{
- name:"Потенциальная энергия",
- f:"E = m × g × h",
- fields:[["m","Масса (кг)"],["g","g (м/с²)"],["h","Высота (м)"]],
- unit:"Дж",
- calc:a=>a.m*a.g*a.h,
- explain:a=>[
- "Энергия тела относительно выбранного уровня.",
- "E = m × g × h",
- "Масса: "+a.m+" кг",
- "g: "+a.g+" м/с²",
- "Высота: "+a.h+" м",
- "Подставляем: "+a.m+" × "+a.g+" × "+a.h
- ]
- },
- heat:{
- name:"Количество теплоты",
- f:"Q = m × c × ΔT",
- fields:[["m","Масса (кг)"],["c","Теплоёмкость (Дж/(кг·°C))"],["dt","ΔT (°C)"]],
- unit:"Дж",
- calc:a=>a.m*a.c*a.dt,
- explain:a=>[
- "Q = m × c × ΔT",
- "Масса: "+a.m+" кг",
- "Удельная теплоёмкость: "+a.c,
- "Изменение температуры: "+a.dt+" °C",
- "Подставляем: "+a.m+" × "+a.c+" × "+a.dt
- ]
- },
- ohm:{
- name:"Закон Ома",
- f:"I = U / R",
- fields:[["U","Напряжение (В)"],["R","Сопротивление (Ом)"]],
- unit:"А",
- calc:a=>a.U/a.R,
- explain:a=>[
- "Закон Ома для участка цепи.",
- "I = U / R",
- "Напряжение: "+a.U+" В",
- "Сопротивление: "+a.R+" Ом",
- "Подставляем: "+a.U+" / "+a.R
- ]
- },
- electricpower:{
- name:"Электрическая мощность",
- f:"P = U × I",
- fields:[["U","Напряжение (В)"],["I","Ток (А)"]],
- unit:"Вт",
- calc:a=>a.U*a.I,
- explain:a=>[
- "P = U × I",
- "Напряжение: "+a.U+" В",
- "Ток: "+a.I+" А",
- "Подставляем: "+a.U+" × "+a.I
- ]
- },
- charge:{
- name:"Электрический заряд",
- f:"q = I × t",
- fields:[["I","Ток (А)"],["t","Время (с)"]],
- unit:"Кл",
- calc:a=>a.I*a.t,
- explain:a=>[
- "q = I × t",
- "Ток: "+a.I+" А",
- "Время: "+a.t+" с",
- "Подставляем: "+a.I+" × "+a.t
- ]
- },
- frequency:{
- name:"Частота",
- f:"f = n / t",
- fields:[["n","Количество колебаний"],["t","Время (с)"]],
- unit:"Гц",
- calc:a=>a.n/a.t,
- explain:a=>[
- "Частота — число колебаний за единицу времени.",
- "f = n / t",
- "Колебания: "+a.n,
- "Время: "+a.t+" с",
- "Подставляем: "+a.n+" / "+a.t
- ]
- },
- wave:{
- name:"Скорость волны",
- f:"v = f × λ",
- fields:[["f","Частота (Гц)"],["lambda","Длина волны (м)"]],
- unit:"м/с",
- calc:a=>a.f*a.lambda,
- explain:a=>[
- "v = f × λ",
- "Частота: "+a.f+" Гц",
- "Длина волны: "+a.lambda+" м",
- "Подставляем: "+a.f+" × "+a.lambda
- ]
- },
- hydro:{
- name:"Давление жидкости",
- f:"p = ρ × g × h",
- fields:[["rho","Плотность (кг/м³)"],["g","g (м/с²)"],["h","Глубина (м)"]],
- unit:"Па",
- calc:a=>a.rho*a.g*a.h,
- explain:a=>[
- "Гидростатическое давление: p = ρ × g × h",
- "Плотность: "+a.rho,
- "g: "+a.g,
- "Глубина: "+a.h,
- "Подставляем: "+a.rho+" × "+a.g+" × "+a.h
- ]
- },
- grav:{
- name:"Гравитационная сила",
- f:"F = G × m₁ × m₂ / r²",
- fields:[["m1","Масса 1 (кг)"],["m2","Масса 2 (кг)"],["r","Расстояние (м)"]],
- unit:"Н",
- calc:a=>6.67430e-11*a.m1*a.m2/(a.r*a.r),
- explain:a=>[
- "Закон всемирного тяготения.",
- "F = G × m₁ × m₂ / r²",
- "G = 6.67430 × 10⁻¹¹",
- "Массы: "+a.m1+" кг и "+a.m2+" кг",
- "Расстояние: "+a.r+" м",
- "Подставляем значения в формулу."
- ]
- }
-};
-
-function drawPhysicsInputs(){
- let f=formulas[$("formula").value];
- $("physicsInputs").innerHTML=
- "<div class='box'><b>"+f.name+"</b><br>Формула: "+f.f+"</div>"+
- f.fields.map(x=>
- "<input type='number' step='any' id='p_"+x[0]+"' placeholder='"+x[1]+"'>"
- ).join("");
- $("physicsAnswer").innerHTML="";
- $("physicsSteps").innerHTML="";
-}
-
-function physicsSolve(){
- let f=formulas[$("formula").value];
- let a={};
-
- for(let x of f.fields){
- let v=$("p_"+x[0]).value;
- if(v===""||!Number.isFinite(Number(v))){
- $("physicsAnswer").innerHTML="Заполни все поля числами.";
- return;
- }
- a[x[0]]=Number(v);
- }
-
- for(let x of f.fields){
- if(["t","V","S","R","r"].includes(x[0])&&a[x[0]]===0){
- $("physicsAnswer").innerHTML="Знаменатель или величина не должна быть равна нулю.";
- return;
- }
- }
-
- try{
- let r=f.calc(a);
- if(!Number.isFinite(r))throw Error();
-
- $("physicsAnswer").innerHTML=
- "<h3>Ответ: "+r+" "+f.unit+"</h3>";
-
- $("physicsSteps").innerHTML=
- "<b>Решение по шагам:</b><br>"+
- f.explain(a).map((s,i)=>(i+1)+". "+s).join("<br>")+
- "<br><br><b>Результат:</b> "+r+" "+f.unit;
-
- }catch(e){
- $("physicsAnswer").innerHTML="Ошибка вычисления.";
- }
-}
-
-// ГЕОМЕТРИЯ
-
-const geometry={
- area_rect:{
- name:"Площадь прямоугольника",
- f:"S = a × b",
- fields:[["a","Сторона a"],["b","Сторона b"]],
- unit:"м²",
- calc:a=>a.a*a.b,
- explain:a=>[
- "Площадь прямоугольника равна произведению сторон.",
- "S = a × b",
- "Сторона a: "+a.a,
- "Сторона b: "+a.b,
- "Подставляем: "+a.a+" × "+a.b
- ]
- },
- area_tri:{
- name:"Площадь треугольника",
- f:"S = (a × h) / 2",
- fields:[["a","Основание (м)"],["h","Высота (м)"]],
- unit:"м²",
- calc:a=>a.a*a.h/2,
- explain:a=>[
- "Треугольник — половина параллелограмма с тем же основанием и высотой.",
- "S = (a × h) / 2",
- "Основание: "+a.a,
- "Высота: "+a.h,
- "Подставляем: ("+a.a+" × "+a.h+") / 2"
- ]
- },
- area_trap:{
- name:"Площадь трапеции",
- f:"S = ((a + b) / 2) × h",
- fields:[["a","Основание a (м)"],["b","Основание b (м)"],["h","Высота (м)"]],
- unit:"м²",
- calc:a=>(a.a+a.b)/2*a.h,
- explain:a=>[
- "Средняя линия трапеции равна полусумме оснований.",
- "S = ((a + b) / 2) × h",
- "Полусумма оснований: ("+a.a+" + "+a.b+") / 2 = "+((a.a+a.b)/2),
- "Высота: "+a.h,
- "Подставляем: "+((a.a+a.b)/2)+" × "+a.h
- ]
- },
- area_circle:{
- name:"Площадь круга",
- f:"S = π × r²",
- fields:[["r","Радиус (м)"]],
- unit:"м²",
- calc:a=>Math.PI*a.r*a.r,
- explain:a=>[
- "Круг — множество точек на расстоянии не больше r от центра.",
- "S = π × r²",
- "Радиус: "+a.r,
- "Радиус в квадрате: "+a.r+"² = "+(a.r*a.r),
- "Подставляем: π × "+(a.r*a.r)+" ≈ "+(Math.PI*a.r*a.r)
- ]
- },
- circle_len:{
- name:"Длина окружности",
- f:"C = 2 × π × r",
- fields:[["r","Радиус (м)"]],
- unit:"м",
- calc:a=>2*Math.PI*a.r,
- explain:a=>[
- "Длина окружности пропорциональна радиусу, коэффициент — 2π.",
- "C = 2 × π × r",
- "Радиус: "+a.r,
- "Подставляем: 2 × π × "+a.r+" ≈ "+(2*Math.PI*a.r)
- ]
- },
- pythagoras:{
- name:"Теорема Пифагора",
- f:"c = √(a² + b²)",
- fields:[["a","Катет a (м)"],["b","Катет b (м)"]],
- unit:"м",
- calc:a=>Math.sqrt(a.a*a.a+a.b*a.b),
- explain:a=>[
- "В прямоугольном треугольнике квадрат гипотенузы равен сумме квадратов катетов.",
- "c² = a² + b²",
- "Катет a: "+a.a,
- "Катет b: "+a.b,
- "Сумма квадратов: "+(a.a*a.a)+" + "+(a.b*a.b)+" = "+(a.a*a.a+a.b*a.b),
- "Гипотенуза: √"+(a.a*a.a+a.b*a.b)+" ≈ "+(Math.sqrt(a.a*a.a+a.b*a.b))
- ]
- },
- heron:{
- name:"Площадь по Герону",
- f:"S = √(p(p−a)(p−b)(p−c))",
- fields:[["a","Сторона a (м)"],["b","Сторона b (м)"],["c","Сторона c (м)"]],
- unit:"м²",
- calc:a=>{let p=(a.a+a.b+a.c)/2;return Math.sqrt(p*(p-a.a)*(p-a.b)*(p-a.c));},
- explain:a=>{
- let p=(a.a+a.b+a.c)/2;
- return [
- "Формула Герона работает по трём сторонам.",
- "Полупериметр: p = (a + b + c) / 2",
- "p = ("+a.a+" + "+a.b+" + "+a.c+") / 2 = "+p,
- "Подставляем: S = √("+p+" × "+(p-a.a)+" × "+(p-a.b)+" × "+(p-a.c)+")"
- ];
- }
- },
- vol_box:{
- name:"Объём параллелепипеда",
- f:"V = a × b × c",
- fields:[["a","Длина (м)"],["b","Ширина (м)"],["c","Высота (м)"]],
- unit:"м³",
- calc:a=>a.a*a.b*a.c,
- explain:a=>[
- "Объём равен произведению трёх измерений.",
- "V = a × b × c",
- "Измерения: "+a.a+", "+a.b+", "+a.c,
- "Подставляем: "+a.a+" × "+a.b+" × "+a.c
- ]
- },
- vol_cyl:{
- name:"Объём цилиндра",
- f:"V = π × r² × h",
- fields:[["r","Радиус (м)"],["h","Высота (м)"]],
- unit:"м³",
- calc:a=>Math.PI*a.r*a.r*a.h,
- explain:a=>[
- "Цилиндр — призма с кругом в основании: площадь основания умножаем на высоту.",
- "V = π × r² × h",
- "Площадь основания: π × "+a.r+"² ≈ "+(Math.PI*a.r*a.r),
- "Высота: "+a.h,
- "Подставляем: "+(Math.PI*a.r*a.r)+" × "+a.h
- ]
- },
- vol_cone:{
- name:"Объём конуса",
- f:"V = (π × r² × h) / 3",
- fields:[["r","Радиус (м)"],["h","Высота (м)"]],
- unit:"м³",
- calc:a=>Math.PI*a.r*a.r*a.h/3,
- explain:a=>[
- "Конус занимает ровно треть цилиндра с тем же основанием и высотой.",
- "V = (π × r² × h) / 3",
- "Радиус: "+a.r,
- "Высота: "+a.h,
- "Подставляем: ("+a.r+"² × "+a.h+" × π) / 3"
- ]
- },
- vol_sphere:{
- name:"Объём шара",
- f:"V = (4 × π × r³) / 3",
- fields:[["r","Радиус (м)"]],
- unit:"м³",
- calc:a=>4*Math.PI*Math.pow(a.r,3)/3,
- explain:a=>[
- "Объём шара зависит только от радиуса.",
- "V = (4 × π × r³) / 3",
- "Радиус: "
+/* Если скрипт где-то падает
+ 
