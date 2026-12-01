@@ -42,10 +42,8 @@ label.file input{border:0;padding:7px;background:transparent}
 .hidden{display:none!important}
 .formula-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .formula-fields input{margin:0}
-.shape-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 hr{border:0;border-top:1px solid #4c1717;margin:14px 0}
 .history-item{padding:7px 0;border-bottom:1px solid #351313;font-size:14px}
-.smallbtn{padding:7px 10px;font-size:13px}
 footer{text-align:center;color:#8e6d6d;font-size:12px;padding:10px}
 @media(max-width:430px){body{padding:9px}.panel{padding:12px}.tabs{gap:6px}.tab{font-size:12px;padding:11px 3px}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.grid .btn{font-size:16px}.formula-fields{grid-template-columns:1fr}}
 @media(max-width:320px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -69,10 +67,10 @@ footer{text-align:center;color:#8e6d6d;font-size:12px;padding:10px}
 <button class="btn" data-add="4">4</button><button class="btn" data-add="5">5</button><button class="btn" data-add="6">6</button><button class="btn" data-add="*">×</button>
 <button class="btn" data-add="1">1</button><button class="btn" data-add="2">2</button><button class="btn" data-add="3">3</button><button class="btn" data-add="-">−</button>
 <button class="btn" data-add="0">0</button><button class="btn" data-add=".">.</button><button class="btn" data-add="(">(</button><button class="btn" data-add="+">+</button>
-<button class="btn" data-add=")">)</button><button class="btn" data-add="^2">x²</button><button class="btn" data-add="sqrt(">√</button><button class="btn" data-add="%">%</button>
-<button class="btn" data-add="sin(">sin</button><button class="btn" data-add="cos(">cos</button><button class="btn" data-add="tan(">tan</button><button class="btn" data-add="log(">log</button>
+<button class="btn" data-add=")">)</button><button class="btn" data-add="^2">x²</button><button class="btn" data-add="sqrt(">√</button><button class="btn" data-add="/100">%</button>
+<button class="btn" data-add="sin(">sin</button><button class="btn" data-add="cos(">cos</button><button class="btn" data-add="tan(">tan</button><button class="btn" data-add="log10(">log</button>
 <button class="btn" data-add="ln(">ln</button><button class="btn" data-add="pi">π</button><button class="btn" data-add="e">e</button><button class="btn" data-add="Ans">Ans</button>
-<button class="btn" data-add="!">!</button><button class="btn" data-action="back">⌫</button><button class="btn" data-action="clear">C</button><button class="btn primary" data-action="solve">=</button>
+<button class="btn" data-add="factorial(">n!</button><button class="btn" data-action="back">⌫</button><button class="btn" data-action="clear">C</button><button class="btn primary" data-action="solve">=</button>
 </div>
 <div class="actions"><button class="btn" id="mathClearHistory">Очистить историю</button><button class="btn" id="copyAnswer">Копировать ответ</button></div>
 <div id="mathAnswer" class="result" aria-live="polite">Ответ появится здесь</div>
@@ -142,7 +140,7 @@ document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
 function show(id,msg){$(id).textContent=msg;}
 function safeNumber(value,label,{min=0,allowZero=false}={}){
  if(value.trim()==="")throw Error("Заполни поле «"+label+"».");
- const n=Number(value.replace(",",".")); 
+ const n=Number(value.replace(",","."));
  if(!Number.isFinite(n))throw Error("В поле «"+label+"» введено некорректное число.");
  if(allowZero?n<min:n<=min)throw Error("Поле «"+label+"» должно быть "+(allowZero?"не меньше "+min:"больше нуля")+".");
  return n;
@@ -155,11 +153,10 @@ function mathSolve(){
  const s=$("expr").value.trim();if(!s){show("mathAnswer","Введи пример.");return;}
  try{
   if(typeof math==="undefined")throw Error("Математическая библиотека не загрузилась. Проверь интернет и обнови страницу.");
-  // Разрешаем только математические символы/названия функций и констант; вычисление выполняет math.js, не eval.
-  if(!/^[0-9+\-*/^().,!%\sA-Za-z_]+$/.test(s))throw Error("В примере есть недопустимые символы.");
+  if(!/^[0-9+\-*/^().,!\sA-Za-z_]+$/.test(s))throw Error("В примере есть недопустимые символы.");
   const scope={Ans:lastAnswer===null?0:lastAnswer};
   const node=math.parse(s);
-  node.traverse(n=>{if(n.isSymbolNode&&!["pi","e","sqrt","sin","cos","tan","log","ln","Ans"].includes(n.name))throw Error("Неизвестная переменная: "+n.name);});
+  node.traverse(n=>{if(n.isSymbolNode&&!["pi","e","sqrt","sin","cos","tan","log","log10","ln","factorial","Ans"].includes(n.name))throw Error("Неизвестная переменная: "+n.name);});
   const result=node.compile().evaluate(scope);
   if(typeof result!=="number"||!Number.isFinite(result))throw Error("Проверь деление на ноль, корень и введённые значения.");
   lastAnswer=result;show("mathAnswer","Ответ: "+fmt(result));
@@ -194,13 +191,29 @@ hydro:{formula:"p = ρ × g × h",fields:[["rho","Плотность ρ, кг/м
 grav:{formula:"F = G × m₁ × m₂ / r²",fields:[["m1","Масса m₁, кг"],["m2","Масса m₂, кг"],["r","Расстояние r, м"]],unit:"Н",den:["r"],calc:a=>6.67430e-11*a.m1*a.m2/(a.r*a.r),steps:a=>["G = 6,67430 × 10⁻¹¹ Н·м²/кг²","F = G × "+a.m1+" × "+a.m2+" / "+a.r+"²"]}
 };
 function drawPhysics(){const f=F[$("formula").value];show("physicsFormula","Формула: "+f.formula);const box=$("physicsInputs");box.replaceChildren();f.fields.forEach(([key,label])=>{const i=document.createElement("input");i.id="p_"+key;i.type="number";i.step="any";i.inputMode="decimal";i.placeholder=label;i.setAttribute("aria-label",label);box.append(i);});show("physicsAnswer","Заполни величины.");show("physicsSteps","");}
-$("formula").addEventListener("change",drawPhysics);$("physicsSolve").onclick=()=>{try{const f=F[$("formula").value],a={};f.fields.forEach(([k,label])=>a[k]=safeNumber($("p_"+k).value,label,{allowZero:true,min:0}));for(const k of (f.den||[]))if(a[k]===0)throw Error("Знаменатель "+k+" не может быть равен нулю.");const r=f.calc(a);if(!Number.isFinite(r))throw Error("Результат слишком велик или не определён.");show("physicsAnswer","Ответ: "+fmt(r)+" "+f.unit);show("physicsSteps",f.steps(a).join("\n")+"\nРезультат: "+fmt(r)+" "+f.unit);}catch(e){show("physicsAnswer","Ошибка: "+e.message);show("physicsSteps","Проверь введённые значения.");}};
+$("formula").addEventListener("change",drawPhysics);
+$("physicsSolve").onclick=()=>{try{const f=F[$("formula").value],a={};f.fields.forEach(([k,label])=>{
+ const opts={allowZero:true,min:0};
+ if(k==="dt")opts.min=-1e9;
+ a[k]=safeNumber($("p_"+k).value,label,opts);
+});for(const k of (f.den||[]))if(a[k]===0)throw Error("Знаменатель "+k+" не может быть равен нулю.");const r=f.calc(a);if(!Number.isFinite(r))throw Error("Результат слишком велик или не определён.");show("physicsAnswer","Ответ: "+fmt(r)+" "+f.unit);show("physicsSteps",f.steps(a).join("\n")+"\nРезультат: "+fmt(r)+" "+f.unit);}catch(e){show("physicsAnswer","Ошибка: "+e.message);show("physicsSteps","Проверь введённые значения.");}};
 drawPhysics();
 
 // Geometry
 const G={
 rectangle:{hint:"Введи длину и ширину. Найдём площадь и периметр.",fields:[["a","Длина a"],["b","Ширина b"]],solve:a=>({answer:"S = "+fmt(a.a*a.b)+"; P = "+fmt(2*(a.a+a.b)),steps:["Площадь: S = a × b = "+a.a+" × "+a.b,"Периметр: P = 2(a + b) = 2 × ("+a.a+" + "+a.b+")"]})},
 square:{hint:"Введи сторону квадрата.",fields:[["a","Сторона a"]],solve:a=>({answer:"S = "+fmt(a.a*a.a)+"; P = "+fmt(4*a.a),steps:["Площадь: S = a² = "+a.a+"²","Периметр: P = 4a = 4 × "+a.a]})},
-triangle:{hint:"Можно ввести основание и высоту ИЛИ три стороны (для формулы Герона).",fields:[["a","Сторона/основание a"],["h","Высота h (необязательно)"],["b","Сторона b (для Герона)"],["c","Сторона c (для Герона)"]],solve:a=>{if(a.h!==null){const s=a.a*a.h/2;return{answer:"Площадь S = "+fmt(s),steps:["Используем S = a × h / 2","S = "+a.a+" × "+a.h+" / 2"]};}if(a.b===null||a.c===null)throw Error("Введи высоту или все три стороны a, b и c.");if(a.a+a.b<=a.c||a.a+a.c<=a.b||a.b+a.c<=a.a)throw Error("Такие стороны не образуют треугольник.");const p=(a.a+a.b+a.c)/2,s=Math.sqrt(p*(p-a.a)*(p-a.b)*(p-a.c));return{answer:"Площадь S = "+fmt(s),steps:["Полупериметр: p = ("+a.a+" + "+a.b+" + "+a.c+") / 2 = "+fmt(p),"Формула Герона: S = √(p(p−a)(p−b)(p−c))","S = "+fmt(s)]};}},
+triangle:{hint:"Можно ввести основание и высоту ИЛИ три стороны (для формулы Герона).",fields:[["a","Сторона/основание a"],["h","Высота h (необязательно)"],["b","Сторона b (для Герона)"],["c","Сторона c (для Герона)"]],solve:a=>{
+ if(a.h!==null&&a.a!==null){
+  const s=a.a*a.h/2;
+  return{answer:"Площадь S = "+fmt(s),steps:["Используем S = a × h / 2","S = "+a.a+" × "+a.h+" / 2"]};
+ }
+ if(a.h!==null&&a.a===null)throw Error("Для расчёта через высоту нужно ещё основание a.");
+ if(a.b===null||a.c===null)throw Error("Введи основание с высотой или все три стороны a, b и c.");
+ if(a.a+a.b<=a.c||a.a+a.c<=a.b||a.b+a.c<=a.a)throw Error("Такие стороны не образуют треугольник.");
+ const p=(a.a+a.b+a.c)/2,s=Math.sqrt(p*(p-a.a)*(p-a.b)*(p-a.c));
+ return{answer:"Площадь S = "+fmt(s),steps:["Полупериметр: p = ("+a.a+" + "+a.b+" + "+a.c+") / 2 = "+fmt(p),"Формула Герона: S = √(p(p−a)(p−b)(p−c))","S = "+fmt(s)]};
+}},
 circle:{hint:"Введи радиус круга.",fields:[["r","Радиус r"]],solve:a=>({answer:"S = "+fmt(Math.PI*a.r*a.r)+"; C = "+fmt(2*Math.PI*a.r),steps:["Площадь: S = πr²","S = π × "+a.r+"²","Длина окружности: C = 2πr"]})},
-parallelogram:{hint:"Введи основание и высоту.",fields:[["a","Основание a"],["h","Высота h"]],solve:a=>({answer:"Площадь S = "+fmt(a.a*a.h),steps:["S = a × h","S = "+a.a+" × "+a.h]
+parallelogram:{hint:"Введи основание и высоту.",fields:[["a","Основание a"],["h","Высота h"]],solve:a=>({answer:"Площадь S = "+fmt(a.a*a.h),steps:["S = a × h","S = "+a.a+" × "+a.h]})},
+rhombus:{hint
