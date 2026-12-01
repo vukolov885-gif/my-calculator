@@ -3,107 +3,211 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Pac-Man</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор</title>
 <style>
-body {
-    background: black;
-    color: yellow;
-    text-align: center;
-    font-family: Arial;
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#101116;
+ color:white;
+ min-height:100vh;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ padding:15px;
 }
-canvas {
-    background: black;
-    border: 2px solid blue;
+.calc{
+ width:100%;
+ max-width:440px;
+ padding:18px;
+ border-radius:25px;
+ background:rgba(20,22,32,.90);
+ border:1px solid #444;
+ box-shadow:0 0 25px #000;
+}
+h2{text-align:center}
+.display{
+ background:#08090d;
+ border-radius:15px;
+ padding:15px;
+ min-height:110px;
+ text-align:right;
+ margin-bottom:15px;
+ overflow-wrap:anywhere;
+}
+#expr{font-size:20px;color:#aaa;min-height:28px}
+#result{font-size:38px;min-height:48px}
+.buttons{
+ display:grid;
+ grid-template-columns:repeat(5,1fr);
+ gap:8px;
+}
+button{
+ padding:15px 3px;
+ font-size:20px;
+ border:1px solid #444;
+ border-radius:15px;
+ background:#272a35;
+ color:white;
+ cursor:pointer;
+}
+button:active{background:#555}
+.op{background:#263b66}
+.clear{background:#943c3c}
+.equal{background:#ff9000}
+.zero{grid-column:span 2}
+.history{
+ max-height:120px;
+ overflow:auto;
+ font-size:14px;
+ color:#aaa;
+ margin-bottom:10px;
 }
 </style>
 </head>
 <body>
-<h1>Пак-Ман</h1>
-<p id="score">Очки: 0</p>
-<canvas id="game" width="400" height="400"></canvas>
+
+<div class="calc">
+<h2>🧮 Калькулятор</h2>
+
+<div class="history" id="history"></div>
+
+<div class="display">
+<div id="expr"></div>
+<div id="result">0</div>
+</div>
+
+<div class="buttons">
+<button onclick="fn('sin(')">sin</button>
+<button onclick="fn('cos(')">cos</button>
+<button onclick="fn('tan(')">tan</button>
+<button onclick="fn('log(')">log</button>
+<button onclick="fn('ln(')">ln</button>
+
+<button onclick="fn('sqrt(')">√</button>
+<button onclick="fn('^2')">x²</button>
+<button onclick="fn('^3')">x³</button>
+<button onclick="fn('1/(')">1/x</button>
+<button onclick="fn('!')">!</button>
+
+<button onclick="fn('pi')">π</button>
+<button onclick="fn('e')">e</button>
+<button onclick="fn('(')">(</button>
+<button onclick="fn(')')">)</button>
+<button onclick="fn('%')">%</button>
+
+<button onclick="fn('7')">7</button>
+<button onclick="fn('8')">8</button>
+<button onclick="fn('9')">9</button>
+<button class="op" onclick="fn('/')">÷</button>
+<button class="clear" onclick="del()">⌫</button>
+
+<button onclick="fn('4')">4</button>
+<button onclick="fn('5')">5</button>
+<button onclick="fn('6')">6</button>
+<button class="op" onclick="fn('*')">×</button>
+<button class="op" onclick="fn('-')">−</button>
+
+<button onclick="fn('1')">1</button>
+<button onclick="fn('2')">2</button>
+<button onclick="fn('3')">3</button>
+<button class="op" onclick="fn('+')">+</button>
+<button class="equal" onclick="calculate()">=</button>
+
+<button class="zero" onclick="fn('0')">0</button>
+<button onclick="fn('.')">.</button>
+<button onclick="fn('Ans')">Ans</button>
+<button class="clear" onclick="clearAll()">C</button>
+</div>
+</div>
 
 <script>
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
+let expression="";
+let ans=0;
 
-const pac = {x: 200, y: 200, size: 12, speed: 4};
-let score = 0;
-let ghost = {x: 50, y: 50, speed: 1.5};
-let dots = [];
-
-for(let x=20; x<380; x+=20){
-    for(let y=20; y<380; y+=20){
-        dots.push({x,y});
-    }
+function fn(v){
+ expression+=v;
+ show();
 }
 
-let keys = {};
-
-document.addEventListener("keydown", e => keys[e.key] = true);
-document.addEventListener("keyup", e => keys[e.key] = false);
-
-function update(){
-    if(keys["ArrowUp"]) pac.y -= pac.speed;
-    if(keys["ArrowDown"]) pac.y += pac.speed;
-    if(keys["ArrowLeft"]) pac.x -= pac.speed;
-    if(keys["ArrowRight"]) pac.x += pac.speed;
-
-    pac.x = Math.max(12, Math.min(388, pac.x));
-    pac.y = Math.max(12, Math.min(388, pac.y));
-
-    dots = dots.filter(dot => {
-        if(Math.hypot(dot.x-pac.x, dot.y-pac.y)<15){
-            score++;
-            document.getElementById("score").innerText = "Очки: " + score;
-            return false;
-        }
-        return true;
-    });
-
-    let dx = pac.x - ghost.x;
-    let dy = pac.y - ghost.y;
-    let dist = Math.hypot(dx,dy);
-
-    if(dist > 0){
-        ghost.x += dx/dist*ghost.speed;
-        ghost.y += dy/dist*ghost.speed;
-    }
-
-    if(dist < 20){
-        alert("Призрак поймал тебя! Очки: "+score);
-        pac.x = 200;
-        pac.y = 200;
-        ghost.x = 50;
-        ghost.y = 50;
-        score = 0;
-    }
+function show(){
+ document.getElementById("expr").textContent=expression;
+ document.getElementById("result").textContent=expression||"0";
 }
 
-function draw(){
-    ctx.clearRect(0,0,400,400);
-
-    ctx.fillStyle="white";
-    dots.forEach(dot=>{
-        ctx.beginPath();
-        ctx.arc(dot.x,dot.y,3,0,Math.PI*2);
-        ctx.fill();
-    });
-
-    ctx.fillStyle="yellow";
-    ctx.beginPath();
-    ctx.arc(pac.x,pac.y,12,0,Math.PI*2);
-    ctx.fill();
-
-    ctx.fillStyle="red";
-    ctx.beginPath();
-    ctx.arc(ghost.x,ghost.y,12,0,Math.PI*2);
-    ctx.fill();
-
-    update();
-    requestAnimationFrame(draw);
+function del(){
+ expression=expression.slice(0,-1);
+ show();
 }
 
-draw();
+function clearAll(){
+ expression="";
+ show();
+}
+
+function factorial(n){
+ if(n<0||n>170||!Number.isInteger(n))
+ throw Error("Ошибка факториала");
+ let r=1;
+ for(let i=2;i<=n;i++)r*=i;
+ return r;
+}
+
+function calculate(){
+ try{
+ let s=expression
+ .replace(/pi/g,"Math.PI")
+ .replace(/\be\b/g,"Math.E")
+ .replace(/\bAns\b/g,"ans")
+ .replace(/sqrt\(/g,"Math.sqrt(")
+ .replace(/sin\(/g,"Math.sin(")
+ .replace(/cos\(/g,"Math.cos(")
+ .replace(/tan\(/g,"Math.tan(")
+ .replace(/log\(/g,"Math.log10(")
+ .replace(/ln\(/g,"Math.log(")
+ .replace(/\^/g,"**")
+ .replace(/(\d+(?:\.\d+)?)%/g,"($1/100)");
+
+ s=s.replace(/(\d+)!/g,"factorial($1)");
+
+ let result=Function("ans","factorial",
+ '"use strict";return ('+s+')'
+ )(ans,factorial);
+
+ if(!Number.isFinite(result))
+ throw Error("Ошибка");
+
+ ans=result;
+ document.getElementById("history").innerHTML=
+ result+" = "+expression+"<br>"+
+ document.getElementById("history").innerHTML;
+
+ document.getElementById("expr").textContent=expression;
+ document.getElementById("result").textContent=result;
+ expression=String(result);
+ }catch(e){
+ document.getElementById("result").textContent="Ошибка";
+ }
+}
+
+document.addEventListener("keydown",e=>{
+ if("0123456789.+-*/()%".includes(e.key)){
+ fn(e.key);
+ }
+ else if(e.key==="Enter"){
+ calculate();
+ }
+ else if(e.key==="Backspace"){
+ del();
+ }
+ else if(e.key==="Escape"){
+ clearAll();
+ }
+});
+show();
 </script>
 </body>
-</html>
+    </html>
+    
