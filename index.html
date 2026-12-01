@@ -1,40 +1,85 @@
-def calculator():
-    print("=== Калькулятор ===")
-    print("Операции: +, -, *, /")
-    print("Введите 'q' для выхода\n")
-    
-    while True:
-        operation = input("Введите операцию (+, -, *, /) или 'q': ").strip()
-        
-        if operation.lower() == 'q':
-            print("До свидания!")
-            break
-        
-        if operation not in ['+', '-', '*', '/']:
-            print("Ошибка: неверная операция\n")
-            continue
-        
-        try:
-            num1 = float(input("Введите первое число: "))
-            num2 = float(input("Введите второе число: "))
-        except ValueError:
-            print("Ошибка: введите число!\n")
-            continue
-        
-        if operation == '+':
-            result = num1 + num2
-        elif operation == '-':
-            result = num1 - num2
-        elif operation == '*':
-            result = num1 * num2
-        elif operation == '/':
-            if num2 == 0:
-                print("Ошибка: деление на ноль!\n")
-                continue
-            result = num1 / num2
-        
-        print(f"Результат: {num1} {operation} {num2} = {result}\n")
+import tkinter as tk
 
+# Цвета
+BG_COLOR = "#000000"        # чёрный фон
+BTN_COLOR = "#808080"       # серые кнопки
+BTN_TEXT = "#FFFFFF"        # белый текст
+DISPLAY_BG = "#1A1A1A"      # тёмный дисплей
 
-if __name__ == "__main__":
-    calculator()
+def click(value):
+    current = display.get()
+    display.delete(0, tk.END)
+    display.insert(0, current + str(value))
+
+def clear():
+    display.delete(0, tk.END)
+
+def calculate():
+    try:
+        result = eval(display.get())
+        display.delete(0, tk.END)
+        display.insert(0, str(result))
+    except ZeroDivisionError:
+        display.delete(0, tk.END)
+        display.insert(0, "Деление на 0!")
+    except Exception:
+        display.delete(0, tk.END)
+        display.insert(0, "Ошибка")
+
+# Окно
+root = tk.Tk()
+root.title("Калькулятор")
+root.configure(bg=BG_COLOR)
+root.geometry("320x420")
+root.resizable(False, False)
+
+# Дисплей
+display = tk.Entry(
+    root,
+    font=("Arial", 24),
+    bg=DISPLAY_BG,
+    fg=BTN_TEXT,
+    bd=0,
+    justify="right",
+    insertbackground=BTN_TEXT
+)
+display.pack(fill=tk.X, padx=10, pady=15, ipady=10)
+
+# Кнопки
+frame = tk.Frame(root, bg=BG_COLOR)
+frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
+
+buttons = [
+    ("C", 0, 0), ("/", 0, 1), ("*", 0, 2), ("-", 0, 3),
+    ("7", 1, 0), ("8", 1, 1), ("9", 1, 2), ("+", 1, 3),
+    ("4", 2, 0), ("5", 2, 1), ("6", 2, 2), ("=", 2, 3),
+    ("1", 3, 0), ("2", 3, 1), ("3", 3, 2), ("0", 3, 3),
+]
+
+for text, row, col in buttons:
+    if text == "C":
+        cmd = clear
+    elif text == "=":
+        cmd = calculate
+    else:
+        cmd = lambda t=text: click(t)
+
+    btn = tk.Button(
+        frame,
+        text=text,
+        font=("Arial", 18, "bold"),
+        bg=BTN_COLOR,
+        fg=BTN_TEXT,
+        activebackground="#A0A0A0",
+        activeforeground=BTN_TEXT,
+        bd=0,
+        command=cmd
+    )
+    btn.grid(row=row, column=col, sticky="nsew", padx=4, pady=4)
+
+# Растягивание кнопок
+for i in range(4):
+    frame.rowconfigure(i, weight=1)
+    frame.columnconfigure(i, weight=1)
+
+root.mainloop()
