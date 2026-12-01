@@ -1,62 +1,243 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Калькулятор: Закон Ома</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Red Calc</title>
 <style>
-  body { font-family: sans-serif; background: #1a1a1a; color: #fff; padding: 20px; }
-  .card { background: #2b2b2b; padding: 20px; border-radius: 10px; max-width: 400px; margin: 0 auto; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
-  h2 { text-align: center; color: #ff5555; margin-top: 0; }
-  label { display: block; margin-bottom: 8px; color: #ccc; }
-  input { width: 100%; padding: 12px; margin-bottom: 15px; background: #1e1e1e; border: 1px solid #444; color: #fff; border-radius: 5px; box-sizing: border-box; font-size: 16px; }
-  input:focus { border-color: #ff5555; outline: none; }
-  button { width: 100%; padding: 14px; background: #ff5555; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; font-weight: bold; }
-  button:hover { background: #e03535; }
-  .result { margin-top: 20px; padding: 15px; background: #333; border-radius: 5px; text-align: center; font-size: 18px; display: none; }
-  .error { color: #ff3333; text-align: center; margin-top: 10px; display: none; }
+:root{--r:#ff1a2e;--gl:0 0 6px #ff1a2e,0 0 16px #ff1a2e66,inset 0 0 8px #ff1a2e44}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#000}
+body{color:#ffd0d4;font:16px/1.4 system-ui,sans-serif;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
+main{max-width:440px;margin:0 auto;padding:12px 0 24px}
+button,select,input,.box{font:inherit;color:#ff5c6c;background:#000;border:1.5px solid var(--r);border-radius:10px;box-shadow:var(--gl);width:100%}
+button{padding:12px 0;cursor:pointer;transition:.12s}
+button:active,button.on,.eq{background:var(--r);color:#000;box-shadow:0 0 14px var(--r),0 0 30px var(--r)}
+input,select{padding:10px;outline:0;color:#fff}
+input:focus,select:focus{box-shadow:0 0 12px var(--r),0 0 26px #ff1a2e88}
+option,optgroup{background:#000;color:#ff5c6c}
+input[type=file]::file-selector-button{background:var(--r);color:#000;border:0;border-radius:6px;padding:6px 10px;margin-right:10px;font:inherit}
+nav,.k{display:grid;gap:8px}
+nav{grid-template-columns:repeat(4,1fr);margin-bottom:12px}
+nav button{font-size:13px;padding:10px 0}
+.k{grid-template-columns:repeat(5,1fr);margin-top:8px}
+.k.x{grid-template-columns:repeat(6,1fr)}
+.k button{font-size:18px;padding:13px 0}
+.k button.f{font-size:14px}
+.box{padding:12px;text-align:right;overflow-x:auto}
+#ex{color:#ff9aa4;min-height:1.4em;white-space:nowrap}
+#rs{font:600 34px ui-monospace,Menlo,Consolas,monospace;color:#fff;text-shadow:0 0 8px var(--r),0 0 22px var(--r);min-height:1.3em}
+#eq{font:600 20px ui-monospace,Menlo,Consolas,monospace;color:#fff;text-shadow:0 0 10px var(--r);text-align:center;margin-top:10px}
+#pv{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;margin:10px 0}
+.out{text-align:left;white-space:pre-wrap;margin-top:12px;color:#ffd0d4}
+.hint{font-size:13px;color:#ff8a96;margin:8px 0}
+img{max-width:100%;border-radius:10px;border:1.5px solid var(--r);margin-top:10px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
+<main>
+<nav id="nav"></nav>
 
-<div class="card">
-  <h2>🔌 Закон Ома</h2>
-  <p style="text-align:center; color:#888; font-size:14px;">I = U / R</p>
-  
-  <label for="voltage">Напряжение (U), В</label>
-  <input type="number" id="voltage" placeholder="Например: 220">
+<section id="t0">
+ <div class="box"><div id="ex"></div><div id="rs">0</div></div>
+ <button id="more" style="margin-top:8px;font-size:14px;padding:8px 0">ещё функции ▾</button>
+ <div class="k x" id="kx" hidden></div>
+ <div class="k" id="km"></div>
+</section>
 
-  <label for="resistance">Сопротивление (R), Ом</label>
-  <input type="number" id="resistance" placeholder="Например: 500">
+<section id="t1" hidden>
+ <select id="pn"></select>
+ <div class="box" id="eq"></div>
+ <div id="pv"></div>
+ <p class="hint">Оставь пустым то, что нужно найти. Значения можно писать так: 2*3, 3e8, 20%.</p>
+ <button id="ps">Решить</button>
+ <div class="box out" id="po" hidden></div>
+</section>
 
-  <button onclick="calculate()">Рассчитать ток (I)</button>
-
-  <div class="error" id="errorMsg"></div>
-  <div class="result" id="resultBox">Ток: <span id="resultValue">0</span> А</div>
-</div>
+<section id="t2" hidden></section>
+<section id="t3" hidden></section>
+</main>
 
 <script>
-  function calculate() {
-    const u = parseFloat(document.getElementById('voltage').value);
-    const r = parseFloat(document.getElementById('resistance').value);
-    const resultBox = document.getElementById('resultBox');
-    const resultValue = document.getElementById('resultValue');
-    const errorMsg = document.getElementById('errorMsg');
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const MODEL='claude-sonnet-5-5',API='https://api.anthropic.com/v1/messages'; // модель для вкладок с фото
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(_){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}}};
+let deg=true,last=0,ex='',rs='0',hist='',done=false;
 
-    resultBox.style.display = 'none';
-    errorMsg.style.display = 'none';
+/* ---------- вычислитель (без eval) ---------- */
+const ft=x=>{if(!isFinite(x))throw 0;return String(+x.toPrecision(12))};
+const fact=n=>{if(n<0||n%1||n>170)return NaN;let r=1;for(let i=2;i<=n;i++)r*=i;return r};
+function ev(s,env={},dg=deg){
+ const c=dg?Math.PI/180:1,
+ F={sin:x=>Math.sin(x*c),cos:x=>Math.cos(x*c),tan:x=>Math.tan(x*c),asin:x=>Math.asin(x)/c,acos:x=>Math.acos(x)/c,atan:x=>Math.atan(x)/c,
+  sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,ln:Math.log,log:Math.log10,sqrt:Math.sqrt,cbrt:Math.cbrt,abs:Math.abs,exp:Math.exp,
+  nCr:(n,k)=>Math.round(fact(n)/(fact(k)*fact(n-k))),nPr:(n,k)=>Math.round(fact(n)/fact(n-k)),
+  root:(n,x)=>x<0&&n%2?-Math.pow(-x,1/n):Math.pow(x,1/n)},
+ K={pi:Math.PI,e:Math.E,ans:last,...env},
+ T=s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/∛/g,'cbrt').replace(/Ans/g,'ans')
+  .match(/\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|[a-zA-Z_]\w*|\S/g)||[];
+ let i=0;
+ const pk=()=>T[i],nx=()=>T[i++],
+ E=()=>{let a=M();while(pk()=='+'||pk()=='-')a=nx()=='+'?a+M():a-M();return a},
+ M=()=>{let a=U();for(;;){const t=pk();
+  if(t=='*'||t=='/'||t=='mod'){nx();const b=U();a=t=='*'?a*b:t=='/'?a/b:a-b*Math.floor(a/b)}
+  else if(t&&(t=='('||/^[\d.a-zA-Z_]/.test(t)))a*=U();else return a}},
+ U=()=>pk()=='-'?(nx(),-U()):pk()=='+'?(nx(),U()):W(),
+ W=()=>{let a=Q();if(pk()=='^'){nx();a=Math.pow(a,U())}return a},
+ Q=()=>{let a=A();while(pk()=='!'||pk()=='%')a=nx()=='!'?fact(a):a/100;return a},
+ A=()=>{const t=nx();if(t==null)throw 0;
+  if(/^[\d.]/.test(t))return parseFloat(t);
+  if(t=='('){const v=E();if(nx()!=')')throw 0;return v}
+  if(Object.hasOwn(F,t)){if(pk()!='(')return F[t](U());nx();const a=[E()];while(pk()==','){nx();a.push(E())}if(nx()!=')')throw 0;return F[t](...a)}
+  if(Object.hasOwn(K,t))return K[t];throw 0};
+ const v=E();if(i<T.length)throw 0;return v}
 
-    if (isNaN(u) || isNaN(r) || r === 0) {
-      errorMsg.textContent = "Заполните оба поля (сопротивление не может быть 0).";
-      errorMsg.style.display = 'block';
-      return;
-    }
+/* ---------- вкладки ---------- */
+['Счёт','Физика','Биология','Геометрия'].forEach((n,i)=>{
+ const b=document.createElement('button');b.textContent=n;
+ b.onclick=()=>$$('nav button').forEach((x,j)=>{x.classList.toggle('on',i==j);$('#t'+j).hidden=i!=j});
+ $('#nav').append(b)});
 
-    const current = u / r;
-    resultValue.textContent = Number(current.toFixed(4)).toString();
-    resultBox.style.display = 'block';
-  }
+/* ---------- 1. калькулятор ---------- */
+const KM=[['Deg','deg'],['sin','sin('],['cos','cos('],['tan','tan('],['AC','AC'],
+['asin','asin('],['acos','acos('],['atan','atan('],['ln','ln('],['⌫','BS'],
+['log','log('],['√','√('],['∛','∛('],['x²','^2'],['xʸ','^'],
+['eˣ','e^('],['n!','!'],['π','π'],['e','e'],['÷','÷'],
+['(','('],['7','7'],['8','8'],['9','9'],['×','×'],
+[')',')'],['4','4'],['5','5'],['6','6'],['−','−'],
+['%','%'],['1','1'],['2','2'],['3','3'],['+','+'],
+['Ans','Ans'],['0','0'],['.','.'],[',',','],['=','=']],
+KX=[['sinh','sinh('],['cosh','cosh('],['tanh','tanh('],['|x|','abs('],['1/x','1/('],['10ˣ','10^('],
+['nCr','nCr('],['nPr','nPr('],['ʸ√x','root('],['mod',' mod '],['x³','^3'],['±','NEG']];
+const mk=(a,box)=>a.forEach(([l,k])=>{const b=document.createElement('button');b.textContent=l;b.dataset.k=k;
+ if(l.length>1&&k!='=')b.className='f';if(k=='=')b.className='eq';if(k=='deg')b.id='dg';box.append(b)});
+mk(KM,$('#km'));mk(KX,$('#kx'));
+$('#more').onclick=()=>$('#kx').hidden=!$('#kx').hidden;
+$('#t0').onclick=e=>{const k=e.target.dataset.k;if(k)press(k)};
+const draw=()=>{$('#ex').textContent=done?hist+' =':(ex||'0');$('#rs').textContent=rs;$('#dg').textContent=deg?'Deg':'Rad'};
+function press(k){
+ if(k=='deg')deg=!deg;
+ else if(k=='AC'){ex='';rs='0';done=false}
+ else if(k=='BS'){if(done)done=false;else ex=ex.replace(/(?:[a-zA-Z]+\(|[√∛]\(| mod |Ans|.)$/,'')}
+ else if(k=='='){if(!ex)return;try{const v=ev(ex);rs=ft(v);last=v;hist=ex;done=true}catch(_){rs='Ошибка'}}
+ else{if(done){ex=/^[+−×÷^!%]/.test(k)?'Ans':'';done=false}rs='';ex=k=='NEG'?(ex?'−('+ex+')':'−'):ex+k}
+ draw()}
+addEventListener('keydown',e=>{
+ if($('#t0').hidden||e.ctrlKey||e.metaKey||/INPUT|SELECT/.test(e.target.tagName))return;
+ const m={'*':'×','/':'÷','-':'−',Enter:'=',Backspace:'BS',Escape:'AC'},k=m[e.key]||e.key;
+ if(/^[\d.+−×÷()^!%,=]$/.test(k)||k=='BS'||k=='AC'){e.preventDefault();press(k)}});
+draw();
+
+/* ---------- 2. физика ---------- */
+// Формат: раздел|название|символ:имя:единица[:значение по умолчанию],...|найти=формула;найти=формула
+// Чтобы добавить формулу — допиши одну строку.
+const P=`Механика|Скорость|v:Скорость:м/с,s:Путь:м,t:Время:с|v=s/t;s=v*t;t=s/v
+Механика|Ускорение|a:Ускорение:м/с²,v:Конечная скорость:м/с,v0:Начальная скорость:м/с,t:Время:с|a=(v-v0)/t;v=v0+a*t;v0=v-a*t;t=(v-v0)/a
+Механика|Путь при равноускоренном движении|s:Путь:м,v0:Начальная скорость:м/с,a:Ускорение:м/с²,t:Время:с|s=v0*t+a*t^2/2;v0=(s-a*t^2/2)/t;a=2*(s-v0*t)/t^2
+Механика|2-й закон Ньютона|F:Сила:Н,m:Масса:кг,a:Ускорение:м/с²|F=m*a;m=F/a;a=F/m
+Механика|Сила тяжести|F:Сила тяжести:Н,m:Масса:кг,g:g:м/с²:9.8|F=m*g;m=F/g
+Механика|Импульс|p:Импульс:кг·м/с,m:Масса:кг,v:Скорость:м/с|p=m*v;m=p/v;v=p/m
+Механика|Кинетическая энергия|E:Энергия:Дж,m:Масса:кг,v:Скорость:м/с|E=m*v^2/2;m=2*E/v^2;v=sqrt(2*E/m)
+Механика|Потенциальная энергия|E:Энергия:Дж,m:Масса:кг,g:g:м/с²:9.8,h:Высота:м|E=m*g*h;m=E/(g*h);h=E/(m*g)
+Механика|Работа|A:Работа:Дж,F:Сила:Н,s:Путь:м|A=F*s;F=A/s;s=A/F
+Механика|Мощность|N:Мощность:Вт,A:Работа:Дж,t:Время:с|N=A/t;A=N*t;t=A/N
+Механика|Давление|p:Давление:Па,F:Сила:Н,S:Площадь:м²|p=F/S;F=p*S;S=F/p
+Механика|Плотность|rho:Плотность:кг/м³,m:Масса:кг,V:Объём:м³|rho=m/V;m=rho*V;V=m/rho
+Механика|Закон Гука|F:Сила:Н,k:Жёсткость:Н/м,x:Удлинение:м|F=k*x;k=F/x;x=F/k
+Механика|Сила трения|F:Сила трения:Н,mu:Коэфф. трения:,N:Сила реакции опоры:Н|F=mu*N;mu=F/N;N=F/mu
+Механика|Закон всемирного тяготения|F:Сила:Н,G:G:Н·м²/кг²:6.674e-11,m1:Масса 1:кг,m2:Масса 2:кг,r:Расстояние:м|F=G*m1*m2/r^2;m1=F*r^2/(G*m2);m2=F*r^2/(G*m1);r=sqrt(G*m1*m2/F)
+Механика|Центростремительное ускорение|a:Ускорение:м/с²,v:Скорость:м/с,R:Радиус:м|a=v^2/R;v=sqrt(a*R);R=v^2/a
+Механика|Давление жидкости|p:Давление:Па,rho:Плотность:кг/м³,g:g:м/с²:9.8,h:Глубина:м|p=rho*g*h;rho=p/(g*h);h=p/(rho*g)
+Механика|Сила Архимеда|F:Сила:Н,rho:Плотность жидкости:кг/м³,g:g:м/с²:9.8,V:Объём тела:м³|F=rho*g*V;rho=F/(g*V);V=F/(rho*g)
+Термодинамика|Нагревание Q=cmΔt|Q:Теплота:Дж,c:Уд. теплоёмкость:Дж/(кг·°C),m:Масса:кг,t1:Начальная t:°C,t2:Конечная t:°C|Q=c*m*(t2-t1);c=Q/(m*(t2-t1));m=Q/(c*(t2-t1));t2=t1+Q/(c*m);t1=t2-Q/(c*m)
+Термодинамика|Менделеев–Клапейрон|p:Давление:Па,V:Объём:м³,nu:Кол-во вещества:моль,R:R:Дж/(моль·К):8.314,T:Температура:К|p=nu*R*T/V;V=nu*R*T/p;nu=p*V/(R*T);T=p*V/(nu*R)
+Термодинамика|КПД|eta:КПД:%,A:Полезная работа:Дж,Q:Затраченная энергия:Дж|eta=A/Q*100;A=eta/100*Q;Q=A*100/eta
+Термодинамика|Плавление|Q:Теплота:Дж,lam:Уд. теплота плавления:Дж/кг,m:Масса:кг|Q=lam*m;lam=Q/m;m=Q/lam
+Термодинамика|Сгорание топлива|Q:Теплота:Дж,q:Уд. теплота сгорания:Дж/кг,m:Масса:кг|Q=q*m;q=Q/m;m=Q/q
+Электричество|Закон Ома|I:Сила тока:А,U:Напряжение:В,R:Сопротивление:Ом|I=U/R;U=I*R;R=U/I
+Электричество|Мощность тока|P:Мощность:Вт,U:Напряжение:В,I:Сила тока:А|P=U*I;U=P/I;I=P/U
+Электричество|Закон Джоуля–Ленца|Q:Теплота:Дж,I:Сила тока:А,R:Сопротивление:Ом,t:Время:с|Q=I^2*R*t;I=sqrt(Q/(R*t));R=Q/(I^2*t);t=Q/(I^2*R)
+Электричество|Закон Кулона|F:Сила:Н,k:k:Н·м²/Кл²:9e9,q1:Заряд 1:Кл,q2:Заряд 2:Кл,r:Расстояние:м|F=k*q1*q2/r^2;q1=F*r^2/(k*q2);q2=F*r^2/(k*q1);r=sqrt(k*q1*q2/F)
+Электричество|Ёмкость конденсатора|C:Ёмкость:Ф,q:Заряд:Кл,U:Напряжение:В|C=q/U;q=C*U;U=q/C
+Электричество|Сопротивление проводника|R:Сопротивление:Ом,rho:Удельное сопротивление:Ом·м,l:Длина:м,S:Площадь сечения:м²|R=rho*l/S;rho=R*S/l;l=R*S/rho;S=rho*l/R
+Электричество|Последовательное соединение|R:Общее:Ом,R1:R1:Ом,R2:R2:Ом|R=R1+R2;R1=R-R2;R2=R-R1
+Электричество|Параллельное соединение|R:Общее:Ом,R1:R1:Ом,R2:R2:Ом|R=R1*R2/(R1+R2);R1=R*R2/(R2-R);R2=R*R1/(R1-R)
+Колебания и волны|Период математического маятника|T:Период:с,l:Длина:м,g:g:м/с²:9.8|T=2*pi*sqrt(l/g);l=g*(T/(2*pi))^2
+Колебания и волны|Пружинный маятник|T:Период:с,m:Масса:кг,k:Жёсткость:Н/м|T=2*pi*sqrt(m/k);m=k*(T/(2*pi))^2;k=m*(2*pi/T)^2
+Колебания и волны|Частота и период|nu:Частота:Гц,T:Период:с|nu=1/T;T=1/nu
+Колебания и волны|Длина волны|lam:Длина волны:м,v:Скорость:м/с,nu:Частота:Гц|lam=v/nu;v=lam*nu;nu=v/lam
+Оптика и атом|Тонкая линза|F:Фокусное расстояние:м,d:До предмета:м,f:До изображения:м|F=d*f/(d+f);d=F*f/(f-F);f=F*d/(d-F)
+Оптика и атом|Закон преломления|a1:Угол падения:°,a2:Угол преломления:°,n1:n1:,n2:n2:|a2=asin(n1*sin(a1)/n2);a1=asin(n2*sin(a2)/n1);n2=n1*sin(a1)/sin(a2);n1=n2*sin(a2)/sin(a1)
+Оптика и атом|Энергия фотона|E:Энергия:Дж,h:h:Дж·с:6.626e-34,nu:Частота:Гц|E=h*nu;nu=E/h
+Оптика и атом|Эйнштейн E=mc²|E:Энергия:Дж,m:Масса:кг,c:c:м/с:3e8|E=m*c^2;m=E/c^2`
+.split('\n').map(l=>{const[c,n,v,s]=l.split('|');
+ return{c,n,v:v.split(',').map(x=>{const[y,a,u,d]=x.split(':');return{y,a,u,d}}),s:Object.fromEntries(s.split(';').map(x=>x.split('=')))}});
+const GR={rho:'ρ',lam:'λ',nu:'ν',eta:'η',mu:'μ',pi:'π',a1:'α',a2:'β'},
+ gr=s=>s.replace(/\b(rho|lam|nu|eta|mu|pi|a1|a2)\b/g,m=>GR[m]),
+ pr=s=>gr(s.replace(/\*/g,'·').replace(/sqrt/g,'√')),
+ lb=x=>gr(x.a)+(x.a!=x.y?' ('+gr(x.y)+')':'')+(x.u?', '+x.u:'');
+$('#pn').innerHTML=[...new Set(P.map(f=>f.c))].map(c=>`<optgroup label="${c}">`+P.map((f,i)=>f.c==c?`<option value="${i}">${f.n}</option>`:'').join('')+'</optgroup>').join('');
+function pf(){
+ const f=P[$('#pn').value],[y,e]=Object.entries(f.s)[0];
+ $('#eq').textContent=gr(y)+' = '+pr(e);
+ $('#pv').innerHTML=f.v.map(x=>`<label>${lb(x)}</label><input data-y="${x.y}" value="${x.d||''}" placeholder="?" autocomplete="off">`).join('');
+ $('#po').hidden=true}
+function solve(){
+ const f=P[$('#pn').value],env={},raw={},miss=[],say=t=>{$('#po').hidden=false;$('#po').textContent=t};
+ for(const i of $$('#pv input')){
+  const y=i.dataset.y,x=f.v.find(q=>q.y==y);let r=i.value.trim();
+  if(x.u=='%')r=r.replace('%','');
+  if(!r){miss.push(y);continue}
+  try{env[y]=ev(r,{},true);ft(env[y])}catch(_){return say('Не могу прочитать значение: '+lb(x))}
+  raw[y]=r}
+ if(miss.length!=1)return say('Оставь пустым одно поле — то, что нужно найти.');
+ const y=miss[0],e=f.s[y],x=f.v.find(q=>q.y==y);
+ if(!e)return say('Эту величину здесь найти нельзя — оставь пустым другое поле.');
+ try{
+  const v=ev(e,env,true),sub=e.replace(/[a-zA-Z_]\w*/g,m=>Object.hasOwn(raw,m)?(/^[\d.]+$/.test(raw[m])?raw[m]:'('+raw[m]+')'):m);
+  say(`Найти: ${lb(x)}\n\n1) Выражаем из формулы «${f.n}»:\n${gr(y)} = ${pr(e)}\n\n2) Подставляем числа:\n${gr(y)} = ${pr(sub)}\n\n3) Считаем:\n${gr(y)} = ${ft(v)} ${x.u}`)
+ }catch(_){say('Не получается посчитать. Проверь значения: возможно, деление на ноль или корень из отрицательного числа.')}}
+$('#pn').onchange=pf;$('#ps').onclick=solve;pf();
+
+/* ---------- 3–4. биология и геометрия по фото ---------- */
+const SYS={
+ t2:'Ты репетитор по биологии (школа, ОГЭ/ЕГЭ). На фото задание, схема или рисунок. Определи, что изображено, дай верный ответ и коротко объясни почему, выдели ключевые термины. Пиши простым текстом без LaTeX и markdown-заголовков. Если фото нечитаемо — попроси переснять.',
+ t3:'Ты репетитор по геометрии (7–11 класс). На фото задача или чертёж. Оформи решение: Дано, Найти, Решение по шагам (формулы и теоремы), Ответ. Простой текст, без LaTeX и markdown-заголовков, формулы в одну строку. Если фото нечитаемо — попроси переснять.'};
+const md=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const rd=f=>new Promise((ok,no)=>{const im=new Image();
+ im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');
+  c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.85))};
+ im.onerror=no;im.src=URL.createObjectURL(f)});
+['t2','t3'].forEach(id=>{
+ const s=$('#'+id);
+ s.innerHTML=`<input class="key" type="password" placeholder="API-ключ Anthropic (sk-ant-…)" autocomplete="off">
+ <p class="hint">Ключ хранится только в твоём браузере и уходит только в Anthropic.</p>
+ <input class="file" type="file" accept="image/*">
+ <img hidden alt="">
+ <input class="nt" placeholder="Вопрос к фото (необязательно)" style="margin-top:10px">
+ <button class="go" style="margin-top:10px">Решить по фото</button>
+ <div class="box out" hidden></div>`;
+ const key=s.querySelector('.key'),im=s.querySelector('img'),o=s.querySelector('.out'),say=t=>{o.hidden=false;o.textContent=t};
+ key.value=ls.get('k')||'';
+ s.querySelector('.file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{s.img=await rd(f);im.src=s.img;im.hidden=false}catch(_){say('Не удалось открыть это фото.')}};
+ s.querySelector('.go').onclick=async()=>{
+  const k=key.value.trim();
+  if(!k)return say('Вставь API-ключ Anthropic (console.anthropic.com).');
+  if(!s.img)return say('Сначала выбери фото.');
+  ls.set('k',k);say('Решаю…');
+  try{
+   const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:MODEL,max_tokens:2000,system:SYS[id],messages:[{role:'user',content:[
+     {type:'image',source:{type:'base64',media_type:'image/jpeg',data:s.img.split(',')[1]}},
+     {type:'text',text:s.querySelector('.nt').value||'Реши задачу / ответь на вопрос по фото.'}]}]})});
+   const d=await r.json();if(d.error)throw Error(d.error.message);
+   o.hidden=false;o.innerHTML=md(d.content.map(b=>b.text||'').join(''))
+  }catch(e){say('Ошибка: '+e.message)}}});
+
+$('#nav').firstChild.click();
 </script>
-
 </body>
 </html>
