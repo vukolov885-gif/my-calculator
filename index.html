@@ -1,230 +1,597 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Умный калькулятор</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.0/math.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
 <style>
 *{box-sizing:border-box}
 body{
- background:#101116;color:white;font-family:Arial;
- margin:0;padding:14px;
+ margin:0;
+ padding:12px;
+ background:#101522;
+ color:white;
+ font-family:Arial,sans-serif
 }
-.calc{
- max-width:500px;margin:auto;background:#20222c;
- padding:18px;border-radius:22px;
- box-shadow:0 5px 25px #000;
+.app{
+ max-width:650px;
+ margin:auto;
+ background:#1b2435;
+ padding:15px;
+ border-radius:18px
 }
-h2{text-align:center}
-button,input,select{
- border-radius:12px;padding:13px;
- font-size:17px;
+h1{text-align:center;color:#65c7ff}
+h2{color:#65c7ff}
+.tabs{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:8px;
+ margin-bottom:15px
+}
+button,select,input{
+ width:100%;
+ padding:13px;
+ border:0;
+ border-radius:10px;
+ font-size:16px
 }
 button{
- background:#303442;color:white;border:1px solid #444;
- cursor:pointer;touch-action:manipulation;
+ background:#287ac0;
+ color:white;
+ font-weight:bold;
+ cursor:pointer
 }
-button:active{background:#555}
+button:active{opacity:.7}
 input,select{
- width:100%;margin:5px 0;
- background:#10131c;color:white;border:1px solid #444;
+ background:#303d52;
+ color:white;
+ margin:5px 0 12px
 }
-.grid{
- display:grid;grid-template-columns:repeat(4,1fr);
- gap:8px;margin-top:12px;
+label{display:block;color:#c5d8ed}
+.panel{
+ background:#263449;
+ padding:13px;
+ border-radius:12px;
+ margin-top:12px
 }
-.grid button{padding:16px 3px}
-.blue{background:#294779}
-.orange{background:#f90}
-.red{background:#943c3c}
-.display{
- background:#08090d;border-radius:15px;
- padding:15px;margin-top:12px;
- text-align:right;overflow-wrap:anywhere;
+.hidden{display:none}
+.keys{
+ display:grid;
+ grid-template-columns:repeat(4,1fr);
+ gap:7px;
+ margin-top:10px
 }
-#answer{font-size:30px;margin-top:8px}
-.box{
- background:#141720;padding:14px;margin-top:12px;
- border-radius:12px;line-height:1.6;
- overflow-wrap:anywhere;
+.keys button{background:#344a67}
+.result{
+ background:#142c35;
+ padding:13px;
+ border-radius:10px;
+ margin-top:12px;
+ line-height:1.6;
+ overflow-wrap:anywhere
 }
-label.photo{
- display:block;background:#343849;padding:12px;
- border-radius:12px;text-align:center;margin-top:12px;
-}
-#preview{
- width:100%;max-height:250px;object-fit:contain;
-}
-.hidden{display:none!important}
-.small{color:#aaa;font-size:13px}
-#errBox{background:#5a1f1f}
+.answer{color:#65e6a1;font-size:21px;font-weight:bold}
+.small{color:#aabbd0;font-size:13px}
 </style>
 </head>
+
 <body>
+<div class="app">
 
-<div class="calc">
+<h1>🧮 Умный калькулятор</h1>
 
-<h2>🧮 Умный калькулятор</h2>
-
-<button type="button" style="width:100%" data-cmd="page" data-arg="math">
-🔢 Математический калькулятор
-</button>
-
-<button type="button" style="width:100%;margin-top:8px" data-cmd="page" data-arg="physics">
-⚛ Перейти в физику
-</button>
-
-<button type="button" style="width:100%;margin-top:8px" data-cmd="page" data-arg="geometry">
-📐 Перейти в геометрию
-</button>
-
-<div id="math">
-
-<input id="expr" placeholder="Введите пример">
-
-<div class="grid">
-<button type="button" data-cmd="add" data-arg="7">7</button>
-<button type="button" data-cmd="add" data-arg="8">8</button>
-<button type="button" data-cmd="add" data-arg="9">9</button>
-<button type="button" class="blue" data-cmd="add" data-arg="/">÷</button>
-
-<button type="button" data-cmd="add" data-arg="4">4</button>
-<button type="button" data-cmd="add" data-arg="5">5</button>
-<button type="button" data-cmd="add" data-arg="6">6</button>
-<button type="button" class="blue" data-cmd="add" data-arg="*">×</button>
-
-<button type="button" data-cmd="add" data-arg="1">1</button>
-<button type="button" data-cmd="add" data-arg="2">2</button>
-<button type="button" data-cmd="add" data-arg="3">3</button>
-<button type="button" class="blue" data-cmd="add" data-arg="-">−</button>
-
-<button type="button" data-cmd="add" data-arg="0">0</button>
-<button type="button" data-cmd="add" data-arg=".">.</button>
-<button type="button" data-cmd="add" data-arg="(">(</button>
-<button type="button" class="blue" data-cmd="add" data-arg="+">+</button>
-
-<button type="button" data-cmd="add" data-arg=")">)</button>
-<button type="button" data-cmd="add" data-arg="^2">x²</button>
-<button type="button" data-cmd="add" data-arg="sqrt(">√</button>
-<button type="button" class="orange" data-cmd="eq">=</button>
-
-<button type="button" data-cmd="add" data-arg="sin(">sin</button>
-<button type="button" data-cmd="add" data-arg="cos(">cos</button>
-<button type="button" data-cmd="add" data-arg="tan(">tan</button>
-<button type="button" data-cmd="add" data-arg="log(">log</button>
-
-<button type="button" data-cmd="add" data-arg="ln(">ln</button>
-<button type="button" data-cmd="add" data-arg="pi">π</button>
-<button type="button" data-cmd="add" data-arg="^3">x³</button>
-<button type="button" data-cmd="add" data-arg="%">%</button>
-
-<button type="button" data-cmd="add" data-arg="1/(">1/x</button>
-<button type="button" data-cmd="add" data-arg="!">!</button>
-<button type="button" data-cmd="add" data-arg="e">e</button>
-<button type="button" data-cmd="add" data-arg="Ans">Ans</button>
-
-<button type="button" class="red" data-cmd="back">⌫</button>
-<button type="button" class="red" data-cmd="clear">C</button>
-<button type="button" class="blue" data-cmd="add" data-arg="^">^</button>
-<button type="button" class="blue" data-cmd="add" data-arg="sqrt(">√</button>
+<div class="tabs">
+<button onclick="switchPage('math')">🔢 Математика</button>
+<button onclick="switchPage('physics')">⚛️ Физика</button>
+<button onclick="switchPage('biology')">🧬 Биология</button>
+<button onclick="switchPage('geometry')">📐 Геометрия</button>
 </div>
 
-<label class="photo">
-📷 Выбрать фото примера
-<input type="file" id="photo"
-accept="image/*" capture="environment">
-</label>
+<!-- МАТЕМАТИКА -->
+<section id="math">
 
-<img id="preview" class="hidden">
+<h2>🔢 Математический калькулятор</h2>
 
-<button type="button" style="width:100%;margin-top:10px" data-cmd="ocr">
-🔎 Распознать фото
-</button>
+<label>Выражение:</label>
+<input id="expression" placeholder="Например: a*x+b">
 
-<div id="ocrStatus" class="small"></div>
+<div class="panel">
+<b>Переменные</b>
+<div class="small">Введи значения букв, если они используются в выражении.</div>
 
-<div id="mathAnswer" class="display"></div>
-<div id="mathSteps" class="box"></div>
-<div id="mathHistory" class="box"></div>
-
+<div class="tabs">
+<div><label>a</label><input id="varA" type="number" value="2"></div>
+<div><label>y</label><input id="varY" type="number" value="3"></div>
+<div><label>b</label><input id="varB" type="number" value="4"></div>
+<div><label>x</label><input id="varX" type="number" value="5"></div>
+</div>
 </div>
 
-<div id="physics" class="hidden">
+<div class="keys">
+<button onclick="put('7')">7</button>
+<button onclick="put('8')">8</button>
+<button onclick="put('9')">9</button>
+<button onclick="put('/')">÷</button>
 
-<h2>⚛ Физический калькулятор</h2>
+<button onclick="put('4')">4</button>
+<button onclick="put('5')">5</button>
+<button onclick="put('6')">6</button>
+<button onclick="put('*')">×</button>
 
-<select id="formula">
-<option value="motion">Скорость</option>
-<option value="acc">Ускорение</option>
+<button onclick="put('1')">1</button>
+<button onclick="put('2')">2</button>
+<button onclick="put('3')">3</button>
+<button onclick="put('-')">−</button>
+
+<button onclick="put('0')">0</button>
+<button onclick="put('.')">.</button>
+<button onclick="put('(')">(</button>
+<button onclick="put('+')">+</button>
+
+<button onclick="put('a')">a</button>
+<button onclick="put('y')">y</button>
+<button onclick="put('b')">b</button>
+<button onclick="put('x')">x</button>
+
+<button onclick="put('pi')">π</button>
+<button onclick="put('^2')">x²</button>
+<button onclick="put('sqrt(')">√</button>
+<button onclick="put(')')">)</button>
+
+<button onclick="put('sin(')">sin</button>
+<button onclick="put('cos(')">cos</button>
+<button onclick="put('tan(')">tan</button>
+<button onclick="put('log(')">log</button>
+</div>
+
+<div class="tabs" style="margin-top:10px">
+<button onclick="calculateMath()">Вычислить</button>
+<button onclick="clearMath()">Очистить</button>
+</div>
+
+<div id="mathResult" class="result">Здесь появится ответ.</div>
+
+</section>
+
+<!-- ФИЗИКА -->
+<section id="physics" class="hidden">
+
+<h2>⚛️ Физический калькулятор</h2>
+
+<label>Выбери формулу:</label>
+<select id="physicsType" onchange="drawPhysicsInputs()">
+<option value="speed">Скорость</option>
+<option value="distance">Расстояние</option>
+<option value="time">Время движения</option>
+<option value="acceleration">Ускорение</option>
 <option value="force">Сила</option>
-<option value="weight">Вес</option>
+<option value="weight">Вес тела</option>
 <option value="density">Плотность</option>
 <option value="pressure">Давление</option>
 <option value="work">Работа</option>
 <option value="power">Мощность</option>
-<option value="energy">Кинетическая энергия</option>
+<option value="kinetic">Кинетическая энергия</option>
 <option value="potential">Потенциальная энергия</option>
-<option value="heat">Количество теплоты</option>
 <option value="ohm">Закон Ома</option>
-<option value="electricpower">Электрическая мощность</option>
-<option value="charge">Электрический заряд</option>
-<option value="frequency">Частота</option>
-<option value="wave">Скорость волны</option>
-<option value="hydro">Давление жидкости</option>
-<option value="grav">Сила гравитации</option>
+<option value="electricPower">Электрическая мощность</option>
 </select>
 
 <div id="physicsInputs"></div>
 
-<button type="button" class="orange" style="width:100%" data-cmd="physics">
-🧮 Решить с объяснением
-</button>
+<button onclick="physicsSolve()">Рассчитать</button>
+<div id="physicsResult" class="result">Здесь появится решение.</div>
 
-<div id="physicsAnswer" class="box"></div>
-<div id="physicsSteps" class="box"></div>
+</section>
 
+<!-- БИОЛОГИЯ -->
+<section id="biology" class="hidden">
+
+<h2>🧬 Биология по фотографии</h2>
+
+<div class="panel">
+Загрузи фотографию задания, учебника или биологического текста.
 </div>
 
-<div id="geometry" class="hidden">
+<input type="file" id="bioPhoto" accept="image/*" capture="environment">
 
-<h2>📐 Геометрический калькулятор</h2>
+<img id="bioPreview" class="hidden"
+style="width:100%;max-height:300px;object-fit:contain;border-radius:10px">
 
-<select id="gformula">
-<option value="area_rect">Площадь прямоугольника</option>
-<option value="area_tri">Площадь треугольника</option>
-<option value="area_trap">Площадь трапеции</option>
-<option value="area_circle">Площадь круга</option>
-<option value="circle_len">Длина окружности</option>
-<option value="pythagoras">Теорема Пифагора</option>
-<option value="heron">Площадь по Герону</option>
-<option value="vol_box">Объём параллелепипеда</option>
-<option value="vol_cyl">Объём цилиндра</option>
-<option value="vol_cone">Объём конуса</option>
-<option value="vol_sphere">Объём шара</option>
+<button onclick="bioRecognize()">🔎 Распознать текст</button>
+
+<div id="bioStatus" class="result">Ожидаю фотографию.</div>
+<div id="bioText" class="result"></div>
+
+<p class="small">
+Эта функция распознаёт текст на фотографии. Она не определяет автоматически виды растений, животных или клетки.
+</p>
+
+</section>
+
+<!-- ГЕОМЕТРИЯ -->
+<section id="geometry" class="hidden">
+
+<h2>📐 Геометрия</h2>
+
+<label>Выбери фигуру:</label>
+
+<select id="geoShape" onchange="drawGeoInputs()">
+<optgroup label="Плоские фигуры">
+<option value="square">Квадрат</option>
+<option value="rectangle">Прямоугольник</option>
+<option value="triangle">Треугольник</option>
+<option value="circle">Круг</option>
+<option value="rhombus">Ромб</option>
+<option value="trapezoid">Трапеция</option>
+</optgroup>
+
+<optgroup label="Объёмные фигуры">
+<option value="cube">Куб</option>
+<option value="box">Прямоугольный параллелепипед</option>
+<option value="cylinder">Цилиндр</option>
+<option value="cone">Конус</option>
+<option value="sphere">Шар</option>
+</optgroup>
 </select>
 
-<div id="geometryInputs"></div>
+<div id="geoInputs"></div>
 
-<button type="button" class="orange" style="width:100%" data-cmd="geometry">
-🧮 Решить с объяснением
-</button>
+<button onclick="solveGeometry()">🧮 Решить задачу</button>
 
-<div id="geometryAnswer" class="box"></div>
-<div id="geometrySteps" class="box"></div>
-
+<div id="geoResult" class="result">
+Выбери фигуру и введи необходимые размеры.
 </div>
 
-<div id="errBox" class="box hidden"></div>
+</section>
 
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
 <script>
-"use strict";
-const $=id=>document.getElementById(id);
-let ans=0;
+const $ = id => document.getElementById(id);
 
-/* Если скрипт где-то падает
+function switchPage(page){
+ ["math","physics","biology","geometry"].forEach(p=>{
+  $(p).classList.toggle("hidden",p!==page);
+ });
+}
+
+function put(value){
+ const input=$("expression");
+ input.value+=value;
+ input.focus();
+}
+
+function clearMath(){
+ $("expression").value="";
+ $("mathResult").textContent="Очищено.";
+}
+
+function calculateMath(){
+ try{
+  const expression=$("expression").value;
+  if(!expression.trim()) throw Error("Введи выражение.");
+
+  const scope={
+   a:Number($("varA").value),
+   y:Number($("varY").value),
+   b:Number($("varB").value),
+   x:Number($("varX").value),
+   pi:Math.PI
+  };
+
+  const answer=math.evaluate(expression,scope);
+
+  $("mathResult").innerHTML=
+   "<b>Выражение:</b> "+escapeHTML(expression)+
+   "<br><b>Значения:</b> a="+scope.a+
+   ", y="+scope.y+", b="+scope.b+", x="+scope.x+
+   "<br><b>Ответ:</b><br><span class='answer'>"+
+   escapeHTML(String(answer))+"</span>";
+ }catch(e){
+  $("mathResult").textContent="Ошибка: "+e.message;
+ }
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+/* ФИЗИКА */
+
+const physics={
+ speed:{
+  names:["Расстояние s (м)","Время t (с)"],
+  formula:"v = s / t",
+  calc:v=>v[0]/v[1],
+  unit:"м/с",
+  steps:v=>`v = ${v[0]} / ${v[1]}`
+ },
+ distance:{
+  names:["Скорость v (м/с)","Время t (с)"],
+  formula:"s = v × t",
+  calc:v=>v[0]*v[1],
+  unit:"м",
+  steps:v=>`s = ${v[0]} × ${v[1]}`
+ },
+ time:{
+  names:["Расстояние s (м)","Скорость v (м/с)"],
+  formula:"t = s / v",
+  calc:v=>v[0]/v[1],
+  unit:"с",
+  steps:v=>`t = ${v[0]} / ${v[1]}`
+ },
+ acceleration:{
+  names:["Изменение скорости Δv (м/с)","Время t (с)"],
+  formula:"a = Δv / t",
+  calc:v=>v[0]/v[1],
+  unit:"м/с²",
+  steps:v=>`a = ${v[0]} / ${v[1]}`
+ },
+ force:{
+  names:["Масса m (кг)","Ускорение a (м/с²)"],
+  formula:"F = m × a",
+  calc:v=>v[0]*v[1],
+  unit:"Н",
+  steps:v=>`F = ${v[0]} × ${v[1]}`
+ },
+ weight:{
+  names:["Масса m (кг)"],
+  formula:"P = m × g",
+  calc:v=>v[0]*9.81,
+  unit:"Н",
+  steps:v=>`P = ${v[0]} × 9,81`
+ },
+ density:{
+  names:["Масса m (кг)","Объём V (м³)"],
+  formula:"ρ = m / V",
+  calc:v=>v[0]/v[1],
+  unit:"кг/м³",
+  steps:v=>`ρ = ${v[0]} / ${v[1]}`
+ },
+ pressure:{
+  names:["Сила F (Н)","Площадь S (м²)"],
+  formula:"p = F / S",
+  calc:v=>v[0]/v[1],
+  unit:"Па",
+  steps:v=>`p = ${v[0]} / ${v[1]}`
+ },
+ work:{
+  names:["Сила F (Н)","Путь s (м)"],
+  formula:"A = F × s",
+  calc:v=>v[0]*v[1],
+  unit:"Дж",
+  steps:v=>`A = ${v[0]} × ${v[1]}`
+ },
+ power:{
+  names:["Работа A (Дж)","Время t (с)"],
+  formula:"N = A / t",
+  calc:v=>v[0]/v[1],
+  unit:"Вт",
+  steps:v=>`N = ${v[0]} / ${v[1]}`
+ },
+ kinetic:{
+  names:["Масса m (кг)","Скорость v (м/с)"],
+  formula:"E = m × v² / 2",
+  calc:v=>v[0]*v[1]**2/2,
+  unit:"Дж",
+  steps:v=>`E = ${v[0]} × ${v[1]}² / 2`
+ },
+ potential:{
+  names:["Масса m (кг)","Высота h (м)"],
+  formula:"E = m × g × h",
+  calc:v=>v[0]*9.81*v[1],
+  unit:"Дж",
+  steps:v=>`E = ${v[0]} × 9,81 × ${v[1]}`
+ },
+ ohm:{
+  names:["Напряжение U (В)","Сопротивление R (Ом)"],
+  formula:"I = U / R",
+  calc:v=>v[0]/v[1],
+  unit:"А",
+  steps:v=>`I = ${v[0]} / ${v[1]}`
+ },
+ electricPower:{
+  names:["Напряжение U (В)","Ток I (А)"],
+  formula:"P = U × I",
+  calc:v=>v[0]*v[1],
+  unit:"Вт",
+  steps:v=>`P = ${v[0]} × ${v[1]}`
+ }
+};
+
+function drawPhysicsInputs(){
+ const p=physics[$("physicsType").value];
+ $("physicsInputs").innerHTML=p.names.map((n,i)=>
+  `<label>${n}</label><input type="number" id="phy${i}" step="any">`
+ ).join("");
+ $("physicsResult").textContent="Введи значения.";
+}
+
+function physicsSolve(){
+ try{
+  const p=physics[$("physicsType").value];
+  const v=p.names.map((_,i)=>Number($("phy"+i).value));
+
+  if(v.some((x,i)=>$("phy"+i).value===""||!Number.isFinite(x)))
+   throw Error("Заполни все поля.");
+
+  if(v.some(x=>x===0) && p.formula.includes("/"))
+   throw Error("На ноль делить нельзя.");
+
+  const answer=p.calc(v);
+  if(!Number.isFinite(answer)) throw Error("Не удалось вычислить.");
+
+  $("physicsResult").innerHTML=
+   "<b>Формула:</b> "+p.formula+
+   "<br><b>Подстановка:</b> "+p.steps(v)+
+   "<br><b>Результат:</b><br><span class='answer'>"+
+   answer.toFixed(4)+" "+p.unit+"</span>";
+ }catch(e){
+  $("physicsResult").textContent="Ошибка: "+e.message;
+ }
+}
+
+/* БИОЛОГИЯ */
+
+$("bioPhoto").addEventListener("change",function(){
+ const file=this.files[0];
+ if(!file)return;
+ $("bioPreview").src=URL.createObjectURL(file);
+ $("bioPreview").classList.remove("hidden");
+ $("bioStatus").textContent="Фотография загружена.";
+ $("bioText").textContent="";
+});
+
+async function bioRecognize(){
+ const file=$("bioPhoto").files[0];
+ if(!file){
+  alert("Сначала выбери фотографию.");
+  return;
+ }
+
+ $("bioStatus").textContent="Распознаю текст. Подожди...";
+ $("bioText").textContent="";
+
+ try{
+  const result=await Tesseract.recognize(file,"rus+eng");
+  $("bioStatus").textContent="Распознавание завершено.";
+  $("bioText").textContent=result.data.text.trim()||"Текст не найден.";
+ }catch(e){
+  $("bioStatus").textContent="Ошибка. Проверь интернет и попробуй ещё раз.";
+ }
+}
+
+/* ГЕОМЕТРИЯ */
+
+const geoFields={
+ square:["Сторона a"],
+ rectangle:["Длина a","Ширина b"],
+ triangle:["Основание a","Высота h","Сторона b (для периметра)","Сторона c (для периметра)"],
+ circle:["Радиус r"],
+ rhombus:["Сторона a","Первая диагональ d₁","Вторая диагональ d₂"],
+ trapezoid:["Основание a","Основание b","Высота h","Боковая сторона c","Боковая сторона d"],
+ cube:["Ребро a"],
+ box:["Длина a","Ширина b","Высота h"],
+ cylinder:["Радиус r","Высота h"],
+ cone:["Радиус r","Высота h"],
+ sphere:["Радиус r"]
+};
+
+function drawGeoInputs(){
+ const shape=$("geoShape").value;
+ $("geoInputs").innerHTML=geoFields[shape].map((name,i)=>
+  `<label>${name}</label>
+   <input type="number" step="any" min="0" id="geo${i}" placeholder="Введи значение">`
+ ).join("");
+ $("geoResult").textContent="Введи размеры фигуры.";
+}
+
+function solveGeometry(){
+ const shape=$("geoShape").value;
+ const fields=geoFields[shape];
+
+ const v=fields.map((_,i)=>Number($("geo"+i).value));
+
+ if(v.some((x,i)=>$("geo"+i).value===""||!Number.isFinite(x)||x<=0)){
+  $("geoResult").textContent="Заполни все поля положительными числами.";
+  return;
+ }
+
+ let lines=[];
+ let answer=[];
+
+ const add=(name,formula,sub,result,unit)=>
+  answer.push({name,formula,sub,result,unit});
+
+ const pi=Math.PI;
+ const fmt=n=>Number(n.toFixed(4));
+
+ if(shape==="square"){
+  let [a]=v;
+  add("Площадь","S = a²",`S = ${a}²`,a*a,"ед²");
+  add("Периметр","P = 4a",`P = 4 × ${a}`,4*a,"ед");
+ }
+ else if(shape==="rectangle"){
+  let [a,b]=v;
+  add("Площадь","S = a × b",`S = ${a} × ${b}`,a*b,"ед²");
+  add("Периметр","P = 2(a + b)",`P = 2 × (${a} + ${b})`,2*(a+b),"ед");
+ }
+ else if(shape==="triangle"){
+  let [a,h,b,c]=v;
+  add("Площадь","S = a × h / 2",`S = ${a} × ${h} / 2`,a*h/2,"ед²");
+  add("Периметр","P = a + b + c",`P = ${a} + ${b} + ${c}`,a+b+c,"ед");
+ }
+ else if(shape==="circle"){
+  let [r]=v;
+  add("Площадь круга","S = πr²",`S = π × ${r}²`,pi*r*r,"ед²");
+  add("Длина окружности","C = 2πr",`C = 2 × π × ${r}`,2*pi*r,"ед");
+ }
+ else if(shape==="rhombus"){
+  let [a,d1,d2]=v;
+  add("Площадь","S = d₁ × d₂ / 2",`S = ${d1} × ${d2} / 2`,d1*d2/2,"ед²");
+  add("Периметр","P = 4a",`P = 4 × ${a}`,4*a,"ед");
+ }
+ else if(shape==="trapezoid"){
+  let [a,b,h,c,d]=v;
+  add("Площадь","S = (a + b) × h / 2",`S = (${a} + ${b}) × ${h} / 2`,(a+b)*h/2,"ед²");
+  add("Периметр","P = a + b + c + d",`P = ${a} + ${b} + ${c} + ${d}`,a+b+c+d,"ед");
+ }
+ else if(shape==="cube"){
+  let [a]=v;
+  add("Объём","V = a³",`V = ${a}³`,a**3,"ед³");
+  add("Площадь поверхности","S = 6a²",`S = 6 × ${a}²`,6*a*a,"ед²");
+ }
+ else if(shape==="box"){
+  let [a,b,h]=v;
+  add("Объём","V = a × b × h",`V = ${a} × ${b} × ${h}`,a*b*h,"ед³");
+  add("Площадь поверхности","S = 2(ab + ah + bh)",`S = 2 × (${a*b} + ${a*h} + ${b*h})`,2*(a*b+a*h+b*h),"ед²");
+ }
+ else if(shape==="cylinder"){
+  let [r,h]=v;
+  add("Объём","V = πr²h",`V = π × ${r}² × ${h}`,pi*r*r*h,"ед³");
+  add("Площадь основания","S = πr²",`S = π × ${r}²`,pi*r*r,"ед²");
+ }
+ else if(shape==="cone"){
+  let [r,h]=v;
+  add("Объём","V = πr²h / 3",`V = π × ${r}² × ${h} / 3`,pi*r*r*h/3,"ед³");
+  add("Площадь основания","S = πr²",`S = π × ${r}²`,pi*r*r,"ед²");
+ }
+ else if(shape==="sphere"){
+  let [r]=v;
+  add("Объём шара","V = 4πr³ / 3",`V = 4 × π × ${r}³ / 3`,4*pi*r**3/3,"ед³");
+  add("Площадь поверхности","S = 4πr²",`S = 4 × π × ${r}²`,4*pi*r*r,"ед²");
+ }
+
+ let html="<b>Решение по шагам:</b>";
+
+ answer.forEach((item,i)=>{
+  html+=`
+   <div class="panel">
+    <b>${i+1}. ${item.name}</b><br>
+    Формула: ${item.formula}<br>
+    Подставляем: ${item.sub}<br>
+    Вычисляем: ${fmt(item.result)}<br>
+    <span class="answer">Ответ: ${fmt(item.result)} ${item.unit}</span>
+   </div>`;
+ });
+
+ $("geoResult").innerHTML=html;
+}
+
+/* Запуск */
+
+drawPhysicsInputs();
+drawGeoInputs();
+</script>
+
+</body>
+ </html>
  
