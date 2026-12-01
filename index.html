@@ -3,164 +3,194 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Калькулятор</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Умный калькулятор</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#101116;
- color:white;
- min-height:100vh;
- display:flex;
- justify-content:center;
- align-items:center;
- padding:15px;
+ background:#101116;color:white;font-family:Arial;
+ margin:0;padding:15px;
 }
 .calc{
- width:100%;
- max-width:440px;
- padding:18px;
- border-radius:25px;
- background:rgba(20,22,32,.90);
- border:1px solid #444;
- box-shadow:0 0 25px #000;
+ max-width:480px;margin:auto;background:#20222c;
+ padding:18px;border-radius:25px;
 }
 h2{text-align:center}
-.display{
- background:#08090d;
- border-radius:15px;
- padding:15px;
- min-height:110px;
- text-align:right;
- margin-bottom:15px;
- overflow-wrap:anywhere;
-}
-#expr{font-size:20px;color:#aaa;min-height:28px}
-#result{font-size:38px;min-height:48px}
-.buttons{
- display:grid;
- grid-template-columns:repeat(5,1fr);
- gap:8px;
+input[type=text]{
+ width:100%;padding:15px;border-radius:15px;
+ font-size:22px;background:#090a0f;color:white;
+ border:1px solid #444;
 }
 button{
- padding:15px 3px;
- font-size:20px;
- border:1px solid #444;
- border-radius:15px;
- background:#272a35;
- color:white;
- cursor:pointer;
+ background:#303442;color:white;border:1px solid #444;
+ border-radius:12px;padding:13px;font-size:18px;
 }
 button:active{background:#555}
-.op{background:#263b66}
-.clear{background:#943c3c}
-.equal{background:#ff9000}
-.zero{grid-column:span 2}
-.history{
- max-height:120px;
- overflow:auto;
- font-size:14px;
- color:#aaa;
- margin-bottom:10px;
+.grid{
+ display:grid;grid-template-columns:repeat(4,1fr);
+ gap:8px;margin-top:12px;
+}
+.wide{grid-column:span 2}
+.blue{background:#294779}
+.orange{background:#f90}
+#answer{
+ font-size:32px;text-align:right;
+ margin-top:15px;overflow-wrap:anywhere;
+}
+#steps{
+ background:#13151c;padding:12px;
+ border-radius:12px;margin-top:12px;
+ line-height:1.6;overflow-wrap:anywhere;
+}
+#photo{
+ width:100%;max-height:300px;object-fit:contain;
+ margin-top:10px;
+}
+#history{
+ color:#bbb;font-size:14px;
+ margin-top:10px;overflow-wrap:anywhere;
+}
+label{
+ display:block;margin-top:15px;
+ background:#343849;padding:12px;
+ border-radius:12px;text-align:center;
 }
 </style>
 </head>
 <body>
 
 <div class="calc">
-<h2>🧮 Калькулятор</h2>
+<h2>🧮 Умный калькулятор</h2>
 
-<div class="history" id="history"></div>
+<input id="expr" type="text"
+placeholder="Например: 1/2 + 3/4">
 
-<div class="display">
-<div id="expr"></div>
-<div id="result">0</div>
+<div class="grid">
+<button onclick="add('7')">7</button>
+<button onclick="add('8')">8</button>
+<button onclick="add('9')">9</button>
+<button class="blue" onclick="add('/')">÷</button>
+
+<button onclick="add('4')">4</button>
+<button onclick="add('5')">5</button>
+<button onclick="add('6')">6</button>
+<button class="blue" onclick="add('*')">×</button>
+
+<button onclick="add('1')">1</button>
+<button onclick="add('2')">2</button>
+<button onclick="add('3')">3</button>
+<button class="blue" onclick="add('-')">−</button>
+
+<button onclick="add('0')">0</button>
+<button onclick="add('.')">.</button>
+<button onclick="add('(')">(</button>
+<button class="blue" onclick="add('+')">+</button>
+
+<button onclick="add(')')">)</button>
+<button onclick="add('^2')">x²</button>
+<button onclick="add('sqrt(')">√</button>
+<button class="orange" onclick="solve()">=</button>
+
+<button onclick="add('sin(')">sin</button>
+<button onclick="add('cos(')">cos</button>
+<button onclick="add('tan(')">tan</button>
+<button onclick="add('log(')">log</button>
+
+<button onclick="add('ln(')">ln</button>
+<button onclick="add('pi')">π</button>
+<button onclick="add('^3')">x³</button>
+<button onclick="add('%')">%</button>
+
+<button class="wide" onclick="back()">⌫</button>
+<button class="wide" onclick="clearAll()">Очистить</button>
 </div>
 
-<div class="buttons">
-<button onclick="fn('sin(')">sin</button>
-<button onclick="fn('cos(')">cos</button>
-<button onclick="fn('tan(')">tan</button>
-<button onclick="fn('log(')">log</button>
-<button onclick="fn('ln(')">ln</button>
+<label>
+📷 Выбрать фото примера
+<input type="file" id="file"
+accept="image/*" capture="environment"
+style="display:block;margin-top:10px">
+</label>
 
-<button onclick="fn('sqrt(')">√</button>
-<button onclick="fn('^2')">x²</button>
-<button onclick="fn('^3')">x³</button>
-<button onclick="fn('1/(')">1/x</button>
-<button onclick="fn('!')">!</button>
+<img id="photo" hidden>
 
-<button onclick="fn('pi')">π</button>
-<button onclick="fn('e')">e</button>
-<button onclick="fn('(')">(</button>
-<button onclick="fn(')')">)</button>
-<button onclick="fn('%')">%</button>
+<button style="width:100%;margin-top:10px"
+onclick="recognize()">🔎 Распознать фото</button>
 
-<button onclick="fn('7')">7</button>
-<button onclick="fn('8')">8</button>
-<button onclick="fn('9')">9</button>
-<button class="op" onclick="fn('/')">÷</button>
-<button class="clear" onclick="del()">⌫</button>
+<div id="status"></div>
+<div id="answer"></div>
+<div id="steps"></div>
+<div id="history"></div>
 
-<button onclick="fn('4')">4</button>
-<button onclick="fn('5')">5</button>
-<button onclick="fn('6')">6</button>
-<button class="op" onclick="fn('*')">×</button>
-<button class="op" onclick="fn('-')">−</button>
-
-<button onclick="fn('1')">1</button>
-<button onclick="fn('2')">2</button>
-<button onclick="fn('3')">3</button>
-<button class="op" onclick="fn('+')">+</button>
-<button class="equal" onclick="calculate()">=</button>
-
-<button class="zero" onclick="fn('0')">0</button>
-<button onclick="fn('.')">.</button>
-<button onclick="fn('Ans')">Ans</button>
-<button class="clear" onclick="clearAll()">C</button>
-</div>
 </div>
 
 <script>
-let expression="";
-let ans=0;
+const input=document.getElementById("expr");
+let lastAnswer=0;
 
-function fn(v){
- expression+=v;
- show();
+function add(v){
+ input.value+=v;
+ input.focus();
 }
 
-function show(){
- document.getElementById("expr").textContent=expression;
- document.getElementById("result").textContent=expression||"0";
-}
-
-function del(){
- expression=expression.slice(0,-1);
- show();
+function back(){
+ input.value=input.value.slice(0,-1);
 }
 
 function clearAll(){
- expression="";
- show();
+ input.value="";
+ document.getElementById("answer").innerText="";
+ document.getElementById("steps").innerText="";
+}
+
+document.getElementById("file").onchange=function(){
+ const f=this.files[0];
+ if(!f)return;
+ const img=document.getElementById("photo");
+ img.src=URL.createObjectURL(f);
+ img.hidden=false;
+};
+
+async function recognize(){
+ const file=document.getElementById("file").files[0];
+ if(!file){
+ alert("Сначала выбери фото");
+ return;
+ }
+
+ const status=document.getElementById("status");
+ status.innerText="Распознаю фото...";
+
+ try{
+ const result=await Tesseract.recognize(file,"eng");
+ let text=result.data.text;
+
+ text=text.replace(/[xX]/g,"*")
+          .replace(/[÷]/g,"/")
+          .replace(/[−–]/g,"-")
+          .replace(/[^\d+\-*/().= ]/g,"");
+
+ text=text.split("=")[0].trim();
+
+ input.value=text;
+ status.innerText="Распознано! Проверь пример и нажми =";
+ }catch(e){
+ status.innerText="Ошибка распознавания";
+ }
 }
 
 function factorial(n){
  if(n<0||n>170||!Number.isInteger(n))
- throw Error("Ошибка факториала");
+ throw Error("Факториал невозможен");
  let r=1;
  for(let i=2;i<=n;i++)r*=i;
  return r;
 }
 
-function calculate(){
- try{
- let s=expression
- .replace(/pi/g,"Math.PI")
+function prepare(s){
+ return s.replace(/pi/g,"Math.PI")
  .replace(/\be\b/g,"Math.E")
- .replace(/\bAns\b/g,"ans")
  .replace(/sqrt\(/g,"Math.sqrt(")
  .replace(/sin\(/g,"Math.sin(")
  .replace(/cos\(/g,"Math.cos(")
@@ -169,45 +199,89 @@ function calculate(){
  .replace(/ln\(/g,"Math.log(")
  .replace(/\^/g,"**")
  .replace(/(\d+(?:\.\d+)?)%/g,"($1/100)");
+}
 
- s=s.replace(/(\d+)!/g,"factorial($1)");
+function solve(){
+ const original=input.value.trim();
+ if(!original)return;
 
- let result=Function("ans","factorial",
+ try{
+ let s=prepare(original);
+ let result=Function("factorial",
  '"use strict";return ('+s+')'
- )(ans,factorial);
+ )(factorial);
 
  if(!Number.isFinite(result))
- throw Error("Ошибка");
+ throw Error("Недопустимый результат");
 
- ans=result;
+ lastAnswer=result;
+
+ document.getElementById("answer").innerText=
+ "Ответ: "+result;
+
+ document.getElementById("steps").innerHTML=
+ explain(original,result);
+
  document.getElementById("history").innerHTML=
- result+" = "+expression+"<br>"+
+ "<b>История:</b><br>"+
+ original+" = "+result+"<br>"+
  document.getElementById("history").innerHTML;
 
- document.getElementById("expr").textContent=expression;
- document.getElementById("result").textContent=result;
- expression=String(result);
  }catch(e){
- document.getElementById("result").textContent="Ошибка";
+ document.getElementById("answer").innerText="Ошибка";
+ document.getElementById("steps").innerText=
+ "Проверь правильность примера";
  }
 }
 
+function explain(s,result){
+ let out="";
+
+ if(s.includes("/")){
+ out+="<b>Дроби:</b><br>";
+ out+="Деление записано через знак / .<br>";
+ }
+
+ let match=s.match(/(-?\d+(?:\.\d+)?)\s*([+\-*/])\s*(-?\d+(?:\.\d+)?)/);
+
+ if(match){
+ let a=Number(match[1]);
+ let b=Number(match[3]);
+ let op=match[2];
+
+ out+="<b>Шаги:</b><br>";
+
+ if(op==="+"){
+ out+=a+" + "+b+" = "+(a+b)+"<br>";
+ }
+ if(op==="-"){
+ out+=a+" − "+b+" = "+(a-b)+"<br>";
+ }
+ if(op==="*"){
+ out+=a+" × "+b+" = "+(a*b)+"<br>";
+ }
+ if(op==="/"){
+ out+=a+" ÷ "+b+" = "+(a/b)+"<br>";
+ }
+ }
+
+ if(s.includes("^2"))
+ out+="Число возводится в квадрат.<br>";
+
+ if(s.includes("sqrt"))
+ out+="Вычисляется квадратный корень.<br>";
+
+ if(s.includes("sin")||s.includes("cos")||s.includes("tan"))
+ out+="Тригонометрические функции работают в радианах.<br>";
+
+ out+="<b>Итог: "+result+"</b>";
+ return out;
+}
+
 document.addEventListener("keydown",e=>{
- if("0123456789.+-*/()%".includes(e.key)){
- fn(e.key);
- }
- else if(e.key==="Enter"){
- calculate();
- }
- else if(e.key==="Backspace"){
- del();
- }
- else if(e.key==="Escape"){
- clearAll();
- }
+ if(e.key==="Enter")solve();
+ if(e.key==="Escape")clearAll();
 });
-show();
 </script>
 </body>
-    </html>
-    
+</html>
